@@ -1,0 +1,8 @@
+{% autoescape off %}Hello {{ user.first_name|default:user.username }},
+
+{{ notification.title }}
+
+Open it: {{ site_url }}{{ notification.url }}
+
+You are receiving this because email alerts are on for your DQTECH ONE account. Turn them off at {{ site_url }}/notifications/
+{% endautoescape %}

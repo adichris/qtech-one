@@ -1,0 +1,24 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title|default:'Digital Quotient Technologies' }} · DQTECH</title>
+<meta name="description" content="{% block description %}Digital Quotient Technologies — websites, software, drone services, research support, training and community programmes.{% endblock %}">
+<meta property="og:title" content="{{ title|default:'DQTECH' }} · Digital Quotient Technologies"><meta property="og:type" content="website">
+<link rel="icon" href="{% static 'favicon.svg' %}"><link rel="stylesheet" href="{% static 'site.css' %}">
+<script defer src="{% static 'vendor/alpine.min.js' %}"></script></head>
+<body class="site" x-data="{open:false}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="s-header"><div class="wrap">
+<a class="s-brand" href="{% url 'site_home' %}"><span class="mark">◈</span><span>DQTECH<small>DIGITAL QUOTIENT</small></span></a>
+<button class="s-menu" @click="open=!open" :aria-expanded="open" aria-controls="site-nav" aria-label="Menu">☰</button>
+<nav id="site-nav" class="s-nav" :class="{'open':open}" aria-label="Website">
+{% for key,label,url in site_nav %}<a href="{{ url }}" {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+<div class="s-actions">{% if user.is_authenticated %}<a class="b b-ghost b-sm" href="{% url 'overview' %}">Workspace →</a>{% else %}<a class="b b-ghost b-sm" href="{% url 'login' %}">Sign in</a>{% endif %}<a class="b b-primary b-sm" href="{% url 'site_request' %}">Request work</a></div>
+</nav></div></header>
+<main id="main">{% for message in messages %}<div class="wrap" style="padding-top:20px"><div class="notice {{ message.tags }}" role="status">{{ message }}</div></div>{% endfor %}{% block body %}{% endblock %}</main>
+<footer class="s-footer"><div class="wrap"><div class="cols">
+<div><a class="s-brand" href="{% url 'site_home' %}"><span class="mark">◈</span><span>DQTECH<small>DIGITAL QUOTIENT</small></span></a><p style="color:var(--muted);font-size:14px;max-width:320px;margin-top:16px">Digital Quotient Technologies Ltd. Websites, software, drones, research and training — built for what’s next.</p>{% if contact_email %}<p style="font-size:14px;margin:0"><a style="color:var(--green);font-weight:600" href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>{% endif %}</div>
+<div><h4>Work with us</h4><ul><li><a href="{% url 'site_request' %}?type=website">Request a website</a></li><li><a href="{% url 'site_request' %}?type=web_app">Apps &amp; software</a></li><li><a href="{% url 'site_request' %}?type=drone">Drone services</a></li><li><a href="{% url 'site_request' %}?type=research">Research support</a></li></ul></div>
+<div><h4>Learn &amp; connect</h4><ul><li><a href="{% url 'site_programmes' %}">Programmes</a></li><li><a href="{% url 'site_courses' %}">Academy courses</a></li><li><a href="{% url 'site_events' %}">Sessions &amp; events</a></li><li><a href="{% url 'site_community' %}">Study Alliance</a></li><li><a href="{% url 'site_prices' %}">Price directory</a></li></ul></div>
+<div><h4>Company</h4><ul><li><a href="{% url 'site_about' %}">About</a></li><li><a href="{% url 'site_people' %}">Our people</a></li><li><a href="{% url 'login' %}">Workspace sign in</a></li></ul></div>
+</div><div class="legal"><span>© {% now 'Y' %} Digital Quotient Technologies Ltd.</span><span>Built for what’s next.</span></div></div></footer>
+</body></html>

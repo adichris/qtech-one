@@ -1,0 +1,5 @@
+{% extends 'website/base.html' %}{% block body %}
+<section class="page-title"><div class="wrap"><span class="kicker">Programmes &amp; services</span><h1>Find the right programme.</h1><p>Every programme can be requested online. We’ll confirm scope, timing and price before any work begins.</p></div></section>
+<section class="wrap"><nav class="chips" aria-label="Filter by category"><a href="{% url 'site_programmes' %}" {% if not category %}aria-current="true"{% endif %}>All</a>{% for value,label in categories %}<a href="?category={{ value }}" {% if category == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<div class="cards">{% for p in programmes %}{% include 'website/_programme_card.html' %}{% empty %}<div class="empty-state"><h3>Nothing here yet</h3><p>Try another category.</p></div>{% endfor %}</div></section>
+{% endblock %}

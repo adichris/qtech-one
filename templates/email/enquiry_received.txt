@@ -1,0 +1,12 @@
+{% autoescape off %}Hello {{ enquiry.name }},
+
+Thank you for contacting Digital Quotient Technologies. We received your request.
+
+Reference: {{ enquiry.reference }}
+Project: {{ enquiry.title }}
+Type: {{ enquiry.get_kind_display }}
+
+A member of the team will be in touch soon. Reply to this email or quote your reference if you need to follow up.
+
+DQTECH · {{ site_url }}/home/
+{% endautoescape %}

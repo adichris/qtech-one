@@ -1,0 +1,10 @@
+{$SITE_DOMAIN} {
+    request_body {
+        max_size 12MB
+    }
+    reverse_proxy web:8000
+    header {
+        Referrer-Policy strict-origin-when-cross-origin
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+}

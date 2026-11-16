@@ -1,0 +1,77 @@
+services:
+  web:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - private_media:/app/runtime/private-media
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  price_worker:
+    build: .
+    env_file: .env
+    command: ["python", "manage.py", "run_price_worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  proxy:
+    image: caddy:2
+    profiles: ["production"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    restart: unless-stopped
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: dqtech
+      POSTGRES_USER: dqtech
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dqtech -d dqtech"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  backup:
+    image: postgres:16
+    profiles: ["tools"]
+    env_file: .env
+    command: ["bash", "/scripts/backup.sh"]
+    volumes:
+      - ./deploy:/scripts:ro
+      - ./runtime/backups:/backups
+      - private_media:/private-media:ro
+    depends_on:
+      db:
+        condition: service_healthy
+  restore_drill:
+    image: postgres:16
+    profiles: ["tools"]
+    env_file: .env
+    environment:
+      BACKUP_ID: ${BACKUP_ID:-}
+      RESTORE_DATABASE: ${RESTORE_DATABASE:-}
+    command: ["bash", "/scripts/restore-drill.sh"]
+    volumes:
+      - ./deploy:/scripts:ro
+      - ./runtime/backups:/backups:ro
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  postgres_data:
+  private_media:
+  caddy_data:
+  caddy_config:

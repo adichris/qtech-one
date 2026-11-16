@@ -1,0 +1,4 @@
+{% extends 'website/base.html' %}{% block body %}
+<section class="page-title"><div class="wrap"><span class="kicker">Our people</span><h1>Specialists you can talk to.</h1><p>Browse staff profiles and send a request directly to the person you’d like to work with.</p></div></section>
+<section class="wrap"><div class="cards">{% for s in staff %}{% include 'website/_person_card.html' %}{% empty %}<div class="empty-state"><h3>Profiles coming soon</h3></div>{% endfor %}</div></section>
+{% endblock %}

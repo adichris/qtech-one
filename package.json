@@ -1,0 +1,1 @@
+{"name":"dqtech-one-ui","private":true,"scripts":{"build":"tailwindcss -i ./frontend/src.css -o ./static/app.css --minify && node scripts/vendor.mjs"},"devDependencies":{"@tailwindcss/cli":"^4.1.0","tailwindcss":"^4.1.0","daisyui":"^5.0.0","htmx.org":"^2.0.0","alpinejs":"^3.14.0"}}
