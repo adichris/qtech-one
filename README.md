@@ -104,6 +104,19 @@ docker compose run --rm web python manage.py check --deploy
 docker compose --profile production up -d
 ```
 
+### Seed production content
+
+`seed_production` fills a real (non-demo) workspace with starter content: the organisation and its connected-platform entries, six Academy courses with lessons and quizzes (digital literacy, Python data analysis, AI productivity, drone operations, research methods, on-camera presenting), four Study Alliance groups, and the website programmes, staff profile and WiFi plans/contacts if they are missing. It is safe to re-run: it only creates what is missing and never edits, deletes or duplicates existing records. It never creates user accounts, passwords, bookings, prices or customer data, and it works with `DJANGO_DEBUG=0`.
+
+```text
+python manage.py seed_production --dry-run                          # preview, saves nothing
+python manage.py seed_production --owner <superuser-username>       # create org + content, make that account owner
+python manage.py seed_production --owner <username> --public --start-date 2027-01-11
+docker compose run --rm web python manage.py seed_production --owner <username> --public
+```
+
+`--slug` picks the organisation (default `DQTECH_SITE_ORGANISATION`, else `dqtech`). `--public` lists new courses and groups on the website. Courses start a week apart from `--start-date` (default: a Monday about two weeks ahead), so check the dates before announcing them. `--skip-academy`, `--skip-community` and `--skip-website` limit what is seeded. Add classroom sessions and real vendor prices yourself.
+
 Caddy supplies HTTPS and proxies to Gunicorn. Only set `DJANGO_TRUST_PROXY=1` when the proxy is controlled and sanitises forwarded headers; the included deployment keeps the direct web port on loopback. Private files and PostgreSQL use persistent volumes. Back up both, protect backups, and test restoration. The price worker should start after migrations, as in the sequence above. PostgreSQL 16.4 execution, concurrent reservations and a logical restore into PostgreSQL have been tested locally. Docker/Caddy execution and public deployment still require verification on the chosen host.
 
 `/health/` is liveness; `/ready/` checks database connectivity. Run `python manage.py cleanup_runtime` daily to clear expired login-rate windows and sessions. Configure external error monitoring, infrastructure metrics, log retention, and an upstream login limit using the real client address. The app's shared database throttle uses the direct peer address and can group users behind a reverse proxy.

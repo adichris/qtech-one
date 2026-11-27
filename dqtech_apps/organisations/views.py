@@ -10,6 +10,49 @@ from dqtech_apps.organisations.access import workspace_required
 from dqtech_apps.organisations.access import require_manager
 from dqtech_apps.organisations.models import Membership
 from dqtech_apps.core.actions import audit
+from django.contrib.auth.decorators import login_required
+from dqtech_apps.audit.models import AuditEvent
+from dqtech_apps.organisations.access import membership_for
+from dqtech_apps.organisations.forms import WorkspaceSetupForm
+from dqtech_apps.organisations.models import Organisation
+
+
+@login_required
+def workspace_setup(request):
+    """First sign-in for a platform superuser who is not yet in any organisation.
+
+    Lets them create the organisation or join an existing one as owner. Requires the
+    account password again because it grants workspace ownership.
+    """
+    if not request.user.is_superuser:
+        raise PermissionDenied('Only platform administrators can set up a workspace.')
+    if membership_for(request):
+        return redirect('overview')
+    form = WorkspaceSetupForm(request.POST or None, user=request.user)
+    if request.method == 'POST' and form.is_valid():
+        d = form.cleaned_data
+        with transaction.atomic():
+            if d['action'] == 'join':
+                org = d['organisation']
+                action = 'Platform administrator joined as owner'
+            else:
+                org = Organisation.objects.create(name=d['name'].strip(), slug=d['slug'])
+                from dqtech_apps.integrations.models import ExternalPlatform
+                for kind, name, description in [
+                    ('shopping', 'DQTECH Shopping', 'Our separate shopping platform. Discover products and continue on the main platform.'),
+                    ('legacy', 'DQTECH Legacy', 'Visit the dedicated Legacy system, developed and operated as a separate platform.')]:
+                    ExternalPlatform.objects.get_or_create(organisation=org, kind=kind, defaults={'name': name, 'description': description})
+                action = 'Platform administrator created organisation'
+            membership, created = Membership.objects.get_or_create(user=request.user, organisation=org, defaults={'role': 'owner'})
+            if not created:
+                membership.role, membership.active = 'owner', True
+                membership.save(update_fields=['role', 'active'])
+            AuditEvent.objects.create(organisation=org, actor=request.user, action=action, object_ref=str(membership.pk))
+        request.session['organisation_id'] = org.pk
+        messages.success(request, f'You are now the owner of {org.name}.')
+        return redirect('overview')
+    return render(request, 'registration/workspace_setup.html', {'title': 'Set up your workspace', 'form': form,
+                  'organisations': Organisation.objects.order_by('name')})
 
 
 @workspace_required

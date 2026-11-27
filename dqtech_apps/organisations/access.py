@@ -1,6 +1,7 @@
 from functools import wraps
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect, render
 from .models import Membership
 
 
@@ -16,7 +17,9 @@ def workspace_required(view):
     def wrapped(request, *args, **kwargs):
         request.membership = membership_for(request)
         if request.membership is None:
-            raise PermissionDenied('No active organisation membership. Contact your administrator.')
+            if request.user.is_superuser:
+                return redirect('workspace_setup')
+            return render(request, 'no_workspace.html', {'title': 'No workspace yet'}, status=403)
         request.organisation = request.membership.organisation
         return view(request, *args, **kwargs)
     return wrapped

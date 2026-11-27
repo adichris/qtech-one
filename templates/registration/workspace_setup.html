@@ -1,0 +1,18 @@
+{% extends 'website/base.html' %}{% block body %}
+<section class="page-title"><div class="wrap" style="max-width:760px"><span class="kicker">Platform administrator</span><h1>Set up your workspace.</h1><p>You’re signed in as <strong>{{ user.get_username }}</strong>, a platform administrator, but this account isn’t a member of any organisation yet. Workspace pages need one. Choose how to continue — you’ll become the organisation’s owner.</p></div></section>
+<section class="wrap" style="max-width:760px"><form method="post" class="form-card" novalidate x-data="{action:'{{ form.action.value|default:'create' }}'}">{% csrf_token %}
+{% if form.non_field_errors %}<div class="notice error">{{ form.non_field_errors }}</div>{% endif %}
+<fieldset style="border:0;padding:0;margin:0 0 18px;display:grid;gap:10px"><legend class="sr-only" style="position:absolute;left:-9999px">What would you like to do?</legend>
+{% for radio in form.action %}<label class="contact-card" style="cursor:pointer;gap:12px">{{ radio.tag }}<span><strong>{{ radio.choice_label }}</strong><br><span style="color:var(--muted);font-size:14px">{% if radio.data.value == 'join' %}{% if organisations %}{{ organisations|length }} organisation{{ organisations|length|pluralize }} already exist{{ organisations|length|pluralize:"s," }} — e.g. {{ organisations.0.name }}.{% else %}No organisations exist yet.{% endif %}{% else %}Start fresh, e.g. Digital Quotient Technologies.{% endif %}</span></span></label>{% endfor %}
+{% for e in form.action.errors %}<p class="err">{{ e }}</p>{% endfor %}</fieldset>
+<div class="f-grid">
+<div class="fld full" x-show="action==='join'">{{ form.organisation.label_tag }}{{ form.organisation }}{% for e in form.organisation.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+<div class="fld" x-show="action!=='join'">{{ form.name.label_tag }}{{ form.name }}{% for e in form.name.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+<div class="fld" x-show="action!=='join'">{{ form.slug.label_tag }}{{ form.slug }}{% for e in form.slug.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+<div class="fld full">{{ form.password.label_tag }}{{ form.password }}{% for e in form.password.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+</div>
+<button class="b b-primary" style="margin-top:22px;width:100%">Continue to workspace →</button>
+<p style="color:var(--muted);font-size:13px;margin:14px 0 0">This is recorded in the organisation’s activity log. You can also manage organisations and memberships in <a style="color:var(--green);font-weight:600" href="/admin/">Django admin</a>.</p>
+</form>
+<form method="post" action="{% url 'logout' %}" style="text-align:center;margin-top:16px">{% csrf_token %}<button class="b b-ghost b-sm">Sign out</button></form></section>
+{% endblock %}

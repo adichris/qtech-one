@@ -16,7 +16,7 @@ class AuthenticationRateLimit:
         self.get_response=get_response
 
     def __call__(self, request):
-        if request.method=='POST' and (request.path.startswith('/accounts/') or request.path.startswith('/join/') or request.path in ('/admin/login/','/settings/connections/','/request-work/','/wifi/')):
+        if request.method=='POST' and (request.path.startswith('/accounts/') or request.path.startswith('/join/') or request.path in ('/admin/login/','/settings/connections/','/request-work/','/wifi/','/setup/workspace/')):
             now=timezone.now()
             bucket=int(now.timestamp())//600
             key=hashlib.sha256(f'{request.META.get("REMOTE_ADDR", "unknown")}|{bucket}'.encode()).hexdigest()
