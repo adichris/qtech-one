@@ -115,5 +115,7 @@ LOGGING = {'version': 1, 'disable_existing_loggers': False,
            'root': {'handlers': ['console'], 'level': 'INFO'}}
 DQTECH_SITE_URL = os.getenv('DQTECH_SITE_URL') or 'http://127.0.0.1:8000'
 DQTECH_SITE_ORGANISATION = os.getenv('DQTECH_SITE_ORGANISATION', '')
+DQTECH_WIFI_COVERAGE = os.getenv('DQTECH_WIFI_COVERAGE') or 'UENR Hall 2 and environs, Sunyani'
+DQTECH_WIFI_WHATSAPP_URL = os.getenv('DQTECH_WIFI_WHATSAPP_URL', '')
 DQTECH_EMAIL_ALERTS = os.getenv('DQTECH_EMAIL_ALERTS', '1') == '1'
 DQTECH_CONTACT_EMAIL = os.getenv('DQTECH_CONTACT_EMAIL', 'adichriz@gmail.com')

@@ -1,16 +1,21 @@
 {% extends 'website/base.html' %}{% block body %}
 <section class="s-hero"><div class="wrap grid">
 <div class="reveal"><span class="kicker">Digital Quotient Technologies</span>
-<h1>Build, learn and grow with <em>one digital partner.</em></h1>
-<p class="lead">We design websites and software, fly survey drones, support research and institutions, and run hands-on training programmes — all tracked in one connected workspace.</p>
-<div class="cta-row"><a class="b b-primary" href="{% url 'site_request' %}?type=website">Request a website →</a><a class="b b-ghost" href="{% url 'site_programmes' %}">Explore programmes</a></div>
+<h1>Any digital job. <em>One trusted partner.</em></h1>
+<p class="lead">Software, systems, IT and networking, connectivity, drones, research and training — tell us what needs doing and we’ll scope it, quote it and deliver it, tracked in one connected workspace.</p>
+<div class="cta-row"><a class="b b-primary" href="{% url 'site_request' %}">Request work →</a><a class="b b-ghost" href="{% url 'site_wifi' %}">Get on our WiFi</a></div>
 <div class="stats"><div><b>{{ programme_count }}</b><span>programmes &amp; services</span></div><div><b>{{ staff|length }}</b><span>specialist{{ staff|length|pluralize }} on the team</span></div><div><b>1</b><span>workspace to track it all</span></div></div></div>
-<div class="hero-card reveal" style="animation-delay:.1s"><h3>What can we help with?</h3><p>Pick a starting point — it takes about two minutes.</p>
+<div class="hero-card reveal" style="animation-delay:.1s"><h3>What do you need done?</h3><p>Any job or digital solution — it takes about two minutes.</p>
 <div class="quick">{% for value,label in kinds|slice:':6' %}<a href="{% url 'site_request' %}?type={{ value }}"><span class="i" aria-hidden="true">{% cycle '◈' '▦' '✦' '✈' '◎' '▣' %}</span>{{ label }}<span class="arrow">→</span></a>{% endfor %}</div></div>
 </div></section>
 
-<section class="sec alt"><div class="wrap"><div class="sec-head"><div><span class="kicker">Programmes</span><h2>Services and programmes</h2><p>From a first website to a full research project — choose the programme that fits.</p></div><a class="b b-ghost" href="{% url 'site_programmes' %}">All programmes →</a></div>
+<section class="sec alt"><div class="wrap"><div class="sec-head"><div><span class="kicker">Programmes</span><h2>Services and programmes</h2><p>Ready-made programmes for common needs. Need something else? Request any job.</p></div><a class="b b-ghost" href="{% url 'site_programmes' %}">All programmes →</a></div>
 <div class="cards">{% for p in featured %}{% include 'website/_programme_card.html' %}{% empty %}<div class="empty-state"><h3>Programmes coming soon</h3><p>Check back shortly, or send us a request.</p></div>{% endfor %}</div></div></section>
+
+{% if wifi_plans %}<section class="sec" style="padding-bottom:0"><div class="wrap"><div class="wifi-strip">
+<div><span class="pill lime">📶 New · {{ coverage }}</span><h2>Starlink-powered WiFi <span>from {{ wifi_plans.0.price_display }}</span></h2><p>Fast WiFi for lectures, research and assignments. Pay with Mobile Money and connect in minutes.</p><div class="cta-row" style="margin-top:20px"><a class="b b-light" href="{% url 'site_wifi' %}">Plans &amp; how to connect →</a><a class="b b-ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" href="{% url 'site_wifi' %}?topic=subscribe#enquire">Subscribe</a></div></div>
+<div class="mini-plans">{% for p in wifi_plans %}<div><b>{{ p.name }}</b>{{ p.validity_days }} day{{ p.validity_days|pluralize }} · {{ p.price_display }}</div>{% endfor %}</div>
+</div></div></section>{% endif %}
 
 <section class="sec"><div class="wrap"><div class="sec-head"><div><span class="kicker">How it works</span><h2>From request to delivery</h2></div></div>
 <div class="steps"><div class="card"><h3>Tell us what you need</h3><p>Send a short request — no account required. You get a reference straight away.</p></div><div class="card"><h3>We scope it with you</h3><p>A specialist reviews it, asks questions and sends a clear quotation.</p></div><div class="card"><h3>Track progress</h3><p>Milestones, files and messages live in your private DQTECH workspace.</p></div><div class="card"><h3>Approve and launch</h3><p>Review deliverables, request changes and sign off when you’re happy.</p></div></div></div></section>
@@ -24,5 +29,5 @@
 {% if staff %}<section class="sec"><div class="wrap"><div class="sec-head"><div><span class="kicker">Our people</span><h2>Meet the team</h2></div><a class="b b-ghost" href="{% url 'site_people' %}">All profiles →</a></div>
 <div class="cards">{% for s in staff %}{% include 'website/_person_card.html' %}{% endfor %}</div></div></section>{% endif %}
 
-<section class="sec" style="padding-top:20px"><div class="wrap"><div class="band"><div><h2>Have a project in mind?</h2><p>Websites, apps, drone surveys, research or training — tell us about it and we’ll get back to you.</p></div><a class="b b-light" href="{% url 'site_request' %}">Start a request →</a></div></div></section>
+<section class="sec" style="padding-top:20px"><div class="wrap"><div class="band"><div><h2>Got a job or a problem to solve?</h2><p>Big or small, one-off or ongoing — describe it and we’ll get back to you with a plan and a quote.</p></div><a class="b b-light" href="{% url 'site_request' %}">Request work →</a></div></div></section>
 {% endblock %}

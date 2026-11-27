@@ -11,8 +11,8 @@ from dqtech_apps.notifications.models import Notification
 from dqtech_apps.organisations.access import require_manager, workspace_required
 from dqtech_apps.organisations.models import Membership, Organisation
 from dqtech_apps.services.models import ServiceRequest
-from .forms import EnquiryUpdateForm, WorkRequestForm
-from .models import Programme, StaffProfile, WorkRequest
+from .forms import EnquiryUpdateForm, WifiEnquiryForm, WorkRequestForm
+from .models import Programme, StaffProfile, WifiContact, WifiPlan, WorkRequest
 
 
 def site_organisation():
@@ -22,14 +22,15 @@ def site_organisation():
     return (qs.filter(slug=slug).first() if slug else None) or qs.first()
 
 
-SITE_NAV = [('home', 'Home', '/home/'), ('programmes', 'Programmes', '/programmes/'), ('courses', 'Academy', '/courses/'),
+SITE_NAV = [('programmes', 'Programmes', '/programmes/'), ('wifi', 'WiFi', '/wifi/'), ('courses', 'Academy', '/courses/'),
             ('events', 'Events', '/events/'), ('community', 'Community', '/community/'), ('people', 'People', '/people/'),
             ('about', 'About', '/about/')]
 
 
 def page(request, template, **context):
     context.setdefault('nav', '')
-    context.update(site_nav=SITE_NAV, contact_email=getattr(settings, 'DQTECH_CONTACT_EMAIL', ''))
+    context.update(site_nav=SITE_NAV, contact_email=getattr(settings, 'DQTECH_CONTACT_EMAIL', ''),
+                   whatsapp_group=getattr(settings, 'DQTECH_WIFI_WHATSAPP_URL', ''))
     return render(request, f'website/{template}', context)
 
 
@@ -46,7 +47,9 @@ def home(request):
     return page(request, 'home.html', nav='home', title='Digital solutions, training and support',
                 featured=programmes.filter(featured=True)[:6] or programmes[:6],
                 staff=StaffProfile.objects.filter(published=True)[:4],
-                programme_count=programmes.count(), kinds=WorkRequest.Kind.choices)
+                programme_count=programmes.count(), kinds=WorkRequest.Kind.choices,
+                wifi_plans=WifiPlan.objects.filter(active=True)[:5],
+                coverage=getattr(settings, 'DQTECH_WIFI_COVERAGE', ''))
 
 
 def about(request):
@@ -105,23 +108,64 @@ def request_work(request):
             obj = form.save(commit=False)
             obj.organisation, obj.programme, obj.preferred_staff = org, programme, staff
             obj.save()
-            url = reverse('enquiry_detail', args=[obj.pk])
-            managers = Membership.objects.filter(organisation=org, active=True, role__in=['owner', 'manager']).select_related('user')
-            for m in managers:  # create() rather than bulk_create so email alerts fire
-                Notification.objects.create(organisation=org, user=m.user, title=f'New website enquiry: {obj.title}'[:200], url=url)
-            send_after_commit(org, [obj.email], f'We received your request · {obj.reference}', 'enquiry_received', {'enquiry': obj})
-            if staff and staff.user_id and not any(m.user_id == staff.user_id for m in managers):
-                Notification.objects.create(organisation=org, user=staff.user, title=f'New website enquiry for you: {obj.title}'[:200], url=url)
+            announce_enquiry(org, obj, staff)
         request.session['last_enquiry'] = obj.reference
+        request.session['last_enquiry_wifi'] = False
         return redirect('site_request_done')
     return page(request, 'request.html', nav='request', title='Request work', form=form, programme=programme, staff=staff)
+
+
+def announce_enquiry(org, obj, staff=None):
+    """Notify owners/managers (and the preferred staff member); confirm to the requester by email."""
+    url = reverse('enquiry_detail', args=[obj.pk])
+    managers = Membership.objects.filter(organisation=org, active=True, role__in=['owner', 'manager']).select_related('user')
+    label = 'WiFi enquiry' if obj.kind == WorkRequest.Kind.WIFI else 'website enquiry'
+    for m in managers:  # create() rather than bulk_create so email alerts fire
+        Notification.objects.create(organisation=org, user=m.user, title=f'New {label}: {obj.title}'[:200], url=url)
+    if staff and staff.user_id and not any(m.user_id == staff.user_id for m in managers):
+        Notification.objects.create(organisation=org, user=staff.user, title=f'New {label} for you: {obj.title}'[:200], url=url)
+    if obj.email:
+        send_after_commit(org, [obj.email], f'We received your request · {obj.reference}', 'enquiry_received', {'enquiry': obj})
+
+
+def wifi(request):
+    org = site_organisation()
+    plans = WifiPlan.objects.filter(active=True)
+    initial = {}
+    plan_id = request.GET.get('plan', '')
+    if plan_id.isdigit() and plans.filter(pk=plan_id).exists():
+        initial = {'topic': 'subscribe', 'plan': plan_id}
+    elif request.GET.get('topic') in dict(WifiEnquiryForm.TOPICS):
+        initial = {'topic': request.GET['topic']}
+    form = WifiEnquiryForm(request.POST or None, initial=initial)
+    if request.method == 'POST' and org is None:
+        messages.error(request, 'Online WiFi requests are not available yet. Please call or WhatsApp us.')
+    elif request.method == 'POST' and form.is_valid():
+        d = form.cleaned_data
+        topic = dict(WifiEnquiryForm.TOPICS)[d['topic']]
+        plan = d.get('plan')
+        lines = [f'Topic: {topic}', plan and f'Plan: {plan}', d.get('location') and f"Location: {d['location']}",
+                 d.get('message') and '\n' + d['message'].strip()]
+        with transaction.atomic():
+            obj = WorkRequest.objects.create(
+                organisation=org, kind=WorkRequest.Kind.WIFI, name=d['name'], email=d.get('email') or '', phone=d['phone'],
+                company=d.get('location') or '', title=(f'WiFi: {topic}' + (f' · {plan.name}' if plan else ''))[:180],
+                details='\n'.join(filter(None, lines)))
+            announce_enquiry(org, obj)
+        request.session['last_enquiry'] = obj.reference
+        request.session['last_enquiry_wifi'] = True
+        return redirect('site_request_done')
+    return page(request, 'wifi.html', nav='wifi', title='Starlink-powered WiFi', plans=plans, form=form,
+                contacts=WifiContact.objects.filter(active=True),
+                coverage=getattr(settings, 'DQTECH_WIFI_COVERAGE', ''))
 
 
 def request_done(request):
     reference = request.session.get('last_enquiry')
     if not reference:
         return redirect('site_request')
-    return page(request, 'request_done.html', nav='request', title='Request received', reference=reference)
+    return page(request, 'request_done.html', nav='request', title='Request received', reference=reference,
+                wifi=request.session.get('last_enquiry_wifi', False))
 
 
 # ---- Workspace inbox (owners and managers) ----
@@ -130,13 +174,15 @@ def request_done(request):
 def enquiries(request):
     require_manager(request)
     qs = WorkRequest.objects.for_org(request.organisation).select_related('programme', 'preferred_staff')
-    status, q = request.GET.get('status', ''), request.GET.get('q', '').strip()[:200]
+    status, q, kind = request.GET.get('status', ''), request.GET.get('q', '').strip()[:200], request.GET.get('kind', '')
     if status:
         qs = qs.filter(status=status)
+    if kind:
+        qs = qs.filter(kind=kind)
     if q:
         qs = qs.filter(Q(title__icontains=q) | Q(name__icontains=q) | Q(email__icontains=q) | Q(reference__iexact=q) | Q(company__icontains=q))
     return render(request, 'website/enquiries.html', {'active': 'enquiries', 'title': 'Website enquiries', 'rows': qs[:200],
-                  'statuses': WorkRequest.Status.choices, 'new_count': WorkRequest.objects.for_org(request.organisation).filter(status='new').count()})
+                  'statuses': WorkRequest.Status.choices, 'kinds': WorkRequest.Kind.choices, 'new_count': WorkRequest.objects.for_org(request.organisation).filter(status='new').count()})
 
 
 @workspace_required

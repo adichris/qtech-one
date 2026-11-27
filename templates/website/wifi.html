@@ -1,0 +1,40 @@
+{% extends 'website/base.html' %}{% load static %}{% block description %}Digital Quotient Starlink-powered WiFi at {{ coverage }}. Data bundles from GH₵3 — fast WiFi for lectures, research and assignments.{% endblock %}{% block body %}
+<section class="wifi-hero"><div class="wrap split" style="align-items:center">
+<div class="reveal"><span class="pill">📍 {{ coverage }}</span>
+<h1>Digital Quotient<br><span>Starlink-Powered WiFi</span></h1>
+<p class="lead">Fast WiFi for lectures, research and assignments. Buy a bundle in seconds with Mobile Money — no contract, no router.</p>
+<div class="cta-row"><a class="b b-light" href="#plans">See data bundles →</a><a class="b b-ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" href="#enquire">Subscribe or ask a question</a></div>
+{% if plans %}<div class="stats" style="color:#fff"><div><b>{{ plans.0.price_display }}</b><span style="color:#b9d0dd">bundles from</span></div><div><b>{{ plans|length }}</b><span style="color:#b9d0dd">plans</span></div><div><b>MoMo</b><span style="color:#b9d0dd">pay on your phone</span></div></div>{% endif %}</div>
+<div class="reveal" style="animation-delay:.1s"><div class="hero-card" style="color:var(--ink)"><h3>Get online in 7 steps</h3><p>Already near the network? Connect now.</p>
+<ol class="steps-list" style="font-size:14px">
+<li><span>Select <strong>Digital Quotient</strong> in your WiFi settings.</span></li>
+<li><span>Tap or select <strong>Data Plan</strong>.</span></li>
+<li>Select your preferred offer.</li>
+<li>Enter your phone number.</li>
+<li>Enter your Mobile Money number.</li>
+<li>Approve the payment by entering your PIN in the MoMo prompt.</li>
+<li>Keep the page open to connect automatically.</li>
+</ol></div></div>
+</div></section>
+
+<section class="sec" id="plans"><div class="wrap"><div class="sec-head"><div><span class="kicker">Data bundles</span><h2>Simple, affordable plans</h2><p>Bundles are bought on the network itself with Mobile Money. Want a plan reserved for you, or a regular top-up? Subscribe below and we’ll set it up with you.</p></div></div>
+<div class="plans">{% for p in plans %}<div class="plan{% if p.popular %} popular{% endif %}">{% if p.popular %}<span class="flag">Popular</span>{% endif %}<span class="gb">{{ p.name }}</span><span class="days">Valid {{ p.validity_days }} day{{ p.validity_days|pluralize }}</span><span class="price">{{ p.price_display }}</span><a class="b {% if p.popular %}b-primary{% else %}b-ghost{% endif %} b-sm" href="?plan={{ p.pk }}#enquire">Subscribe</a></div>{% empty %}<div class="empty-state" style="grid-column:1/-1"><h3>Plans coming soon</h3><p>Call or WhatsApp us for current prices.</p></div>{% endfor %}</div></div></section>
+
+<section class="sec alt"><div class="wrap split">
+<div><span class="kicker">Need help?</span><h2 style="font-size:clamp(28px,3.4vw,40px);letter-spacing:-1.2px;line-height:1.1;margin:10px 0 18px">Talk to a real person.</h2>
+<div style="display:grid;gap:12px">{% for c in contacts %}<div class="contact-card"><span class="avatar" aria-hidden="true">{{ c.name|first|upper }}</span><div style="display:grid;gap:2px"><strong>{{ c.name }}</strong><a class="ph" href="tel:+{{ c.international }}">{{ c.phone }}</a><div class="links"><a href="tel:+{{ c.international }}">Call</a>{% if c.whatsapp %}<a href="https://wa.me/{{ c.international }}?text={{ 'Hello, I need help with Digital Quotient WiFi.'|urlencode }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}<a href="sms:+{{ c.international }}">Text</a></div></div></div>{% empty %}<p>Use the form below and we’ll get back to you.</p>{% endfor %}</div>
+{% if whatsapp_group %}<a class="b b-primary" style="margin-top:18px" href="{{ whatsapp_group }}" target="_blank" rel="noopener">Join our WhatsApp group →</a>{% else %}<p style="color:var(--muted);font-size:14px;margin-top:18px">Join our WhatsApp group for outage notices and offers — scan the QR code on the flyer.</p>{% endif %}
+<ul class="checks" style="margin-top:24px"><li>Starlink satellite backhaul for fast, reliable speeds</li><li>Pay as you go — no contract</li><li>Local support from the DQTECH team</li></ul></div>
+<figure style="margin:0"><img class="flyer" src="{% static 'brand/wifi-flyer.jpg' %}" alt="Digital Quotient Starlink-Powered WiFi flyer: data bundles from GH₵3, seven steps to get online, help contacts and a WhatsApp group QR code." loading="lazy" width="853" height="1280"><figcaption style="margin-top:10px;font-size:13px;color:var(--muted)"><a style="color:var(--green);font-weight:600" href="{% static 'brand/wifi-flyer.jpg' %}" download>Download the flyer</a> · share it with your hall</figcaption></figure>
+</div></section>
+
+<section class="sec" id="enquire"><div class="wrap split request-split">
+<form method="post" action="{% url 'site_wifi' %}#enquire" class="form-card" novalidate>{% csrf_token %}
+<span class="kicker">Subscribe or enquire</span><h2 style="margin:8px 0 6px;font-size:28px;letter-spacing:-.8px">Subscribe, request coverage or get help</h2><p style="color:var(--muted);margin:0 0 20px;font-size:15px">We reply by phone or WhatsApp — usually the same day.</p>
+{% if form.non_field_errors %}<div class="notice error">{{ form.non_field_errors }}</div>{% endif %}
+<div class="f-grid">
+{% for field in form %}{% if field.name == 'fax_number' %}<div class="hp" aria-hidden="true">{{ field.label_tag }}{{ field }}</div>{% elif field.name == 'consent' %}<div class="fld check full">{{ field }}{{ field.label_tag }}{% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>{% else %}<div class="fld{% if field.name == 'topic' or field.name == 'message' %} full{% endif %}">{{ field.label_tag }}{{ field }}{% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>{% endif %}{% endfor %}
+</div><button class="b b-primary" style="margin-top:22px;width:100%">Send →</button></form>
+<aside style="display:grid;gap:16px;align-content:start"><div class="card"><h3>What “subscribe” means</h3><p>Tell us the plan you want and we’ll contact you to set up regular top-ups or reserve access. Payment always happens through the official MoMo prompt on the network — we will never ask for your PIN.</p></div><div class="card"><h3>Want WiFi somewhere else?</h3><p>Hostels, offices, schools and events: choose “Bring WiFi to my hostel or area” or “WiFi for a business or institution”.</p></div></aside>
+</div></section>
+{% endblock %}

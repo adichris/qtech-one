@@ -86,8 +86,12 @@ def new_reference():
 class WorkRequest(TenantRecord):
     """A public enquiry submitted from the website, reviewed in the workspace."""
     class Kind(models.TextChoices):
+        SOLUTION = 'solution', 'Any digital solution'
+        JOB = 'job', 'Job or contract work'
         WEBSITE = 'website', 'Website design & development'
-        WEB_APP = 'web_app', 'Web or mobile application'
+        WEB_APP = 'web_app', 'Software, web or mobile app'
+        IT_SUPPORT = 'it_support', 'IT support & networking'
+        WIFI = 'wifi', 'Internet & WiFi'
         BRANDING = 'branding', 'Branding & digital content'
         DRONE = 'drone', 'Drone services'
         RESEARCH = 'research', 'Research support'
@@ -115,17 +119,18 @@ class WorkRequest(TenantRecord):
         CLOSED = 'closed', 'Closed'
 
     # Maps public work types onto the service desk's service lines.
-    SERVICE_MAP = {'website': 'web', 'web_app': 'web', 'branding': 'web', 'drone': 'drone', 'research': 'research',
+    SERVICE_MAP = {'solution': 'web', 'job': 'web', 'website': 'web', 'web_app': 'web', 'branding': 'web',
+                   'it_support': 'institution', 'wifi': 'institution', 'drone': 'drone', 'research': 'research',
                    'institution': 'institution', 'training': 'telegenic', 'other': 'institution'}
 
     reference = models.CharField(max_length=12, unique=True, default=new_reference, editable=False)
-    kind = models.CharField('What do you need?', max_length=20, choices=Kind.choices)
+    kind = models.CharField('What do you need?', max_length=20, choices=Kind.choices, default=Kind.SOLUTION)
     name = models.CharField('Your name', max_length=160)
-    email = models.EmailField('Email address')
+    email = models.EmailField('Email address', blank=True)
     phone = models.CharField('Phone (optional)', max_length=40, blank=True)
     company = models.CharField('Organisation (optional)', max_length=160, blank=True)
-    title = models.CharField('Project title', max_length=180)
-    details = models.TextField('Tell us about the work')
+    title = models.CharField('Short title', max_length=180)
+    details = models.TextField('Describe the work or problem')
     budget = models.CharField(max_length=10, choices=Budget.choices, default=Budget.UNSURE)
     timeline = models.CharField(max_length=10, choices=Timeline.choices, default=Timeline.FLEXIBLE)
     programme = models.ForeignKey(Programme, null=True, blank=True, on_delete=models.SET_NULL, related_name='requests')
@@ -139,3 +144,50 @@ class WorkRequest(TenantRecord):
 
     def __str__(self):
         return f'{self.reference} · {self.title}'
+
+
+class WifiPlan(models.Model):
+    """A data bundle on the Digital Quotient WiFi network. Shown on /wifi/."""
+    name = models.CharField(max_length=40, help_text='e.g. 1 GB')
+    data_gb = models.DecimalField('Data (GB)', max_digits=6, decimal_places=1)
+    validity_days = models.PositiveIntegerField()
+    price = models.DecimalField(max_digits=8, decimal_places=2)
+    currency = models.CharField(max_length=3, default='GHS')
+    popular = models.BooleanField(default=False, help_text='Highlight as the most popular plan.')
+    active = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=100)
+
+    class Meta:
+        ordering = ['order', 'price']
+        verbose_name = 'WiFi plan'
+
+    def __str__(self):
+        return f'{self.name} · {self.validity_days} day{"s" if self.validity_days != 1 else ""} · {self.currency} {self.price.normalize():f}'
+
+    def price_display(self):
+        symbol = 'GH₵' if self.currency == 'GHS' else f'{self.currency} '
+        return f'{symbol}{self.price.normalize():f}'
+
+
+class WifiContact(models.Model):
+    """A public WiFi help-line contact."""
+    name = models.CharField(max_length=80)
+    phone = models.CharField(max_length=30, help_text='Local format, e.g. 0599 784 780')
+    whatsapp = models.BooleanField('Reachable on WhatsApp', default=True)
+    active = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=100)
+
+    class Meta:
+        ordering = ['order', 'name']
+        verbose_name = 'WiFi help contact'
+
+    def __str__(self):
+        return f'{self.name} · {self.phone}'
+
+    def digits(self):
+        return ''.join(ch for ch in self.phone if ch.isdigit())
+
+    def international(self):
+        """Ghana numbers: 0599784780 -> 233599784780 for tel: and wa.me links."""
+        d = self.digits()
+        return '233' + d[1:] if d.startswith('0') and len(d) == 10 else d

@@ -8,6 +8,7 @@ urlpatterns = [
     path('programmes/<slug:slug>/', v.programme_detail, name='site_programme'),
     path('people/', v.people, name='site_people'),
     path('people/<slug:slug>/', v.person_detail, name='site_person'),
+    path('wifi/', v.wifi, name='site_wifi'),
     path('request-work/', v.request_work, name='site_request'),
     path('request-work/received/', v.request_done, name='site_request_done'),
     path('courses/', v.public_courses, name='site_courses'),

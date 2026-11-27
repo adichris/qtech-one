@@ -1,6 +1,6 @@
 /* Workspace refresh: layered on top of the compiled app.css (no build step needed). */
-:root{--ws-bg:#f5f8f6;--ws-card:#ffffff;--ws-line:#e3ebe6;--ws-ink:#132622;--ws-muted:#6c7d76;--ws-green:#17634e;--ws-mint:#e8f4ed;--ws-shadow:0 1px 2px rgba(19,38,34,.04),0 10px 30px -18px rgba(19,38,34,.22);--ws-radius:16px}
-:root[data-theme="dark"]{--ws-bg:#0d1614;--ws-card:#131f1c;--ws-line:#24332f;--ws-ink:#e6efeb;--ws-muted:#8fa39c;--ws-green:#3fbf8f;--ws-mint:#16302a;--ws-shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -18px rgba(0,0,0,.7);color-scheme:dark}
+:root{--ws-bg:#f5f8f6;--ws-card:#ffffff;--ws-line:#e3ebe6;--ws-ink:#132622;--ws-muted:#6c7d76;--ws-green:#035c84;--ws-mint:#e6f1f7;--ws-shadow:0 1px 2px rgba(19,38,34,.04),0 10px 30px -18px rgba(19,38,34,.22);--ws-radius:16px}
+:root[data-theme="dark"]{--ws-bg:#0d1614;--ws-card:#131f1c;--ws-line:#24332f;--ws-ink:#e6efeb;--ws-muted:#8fa39c;--ws-green:#5db6e0;--ws-mint:#12283a;--ws-shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -18px rgba(0,0,0,.7);color-scheme:dark}
 body{background:var(--ws-bg);color:var(--ws-ink);font-family:"Segoe UI Variable","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 
 /* Sidebar & topbar */
@@ -8,7 +8,10 @@ body{background:var(--ws-bg);color:var(--ws-ink);font-family:"Segoe UI Variable"
 .nav-link{color:var(--ws-muted);transition:background .15s,color .15s,transform .15s}
 .nav-link:hover{background:var(--ws-mint);color:var(--ws-ink);transform:translateX(2px)}
 .nav-link.selected{background:var(--ws-mint);color:var(--ws-green);box-shadow:inset 3px 0 0 var(--ws-green)}
-.brand-mark{background:linear-gradient(135deg,#17634e,#2f9c76);box-shadow:0 6px 16px -6px #17634e}
+.brand-mark{background:linear-gradient(135deg,#035c84,#0b74a3);box-shadow:0 6px 16px -6px #035c84}
+.brand-logo{height:38px;width:auto;display:block}.brand-one{font-size:10px;letter-spacing:2.4px;font-weight:800;color:var(--ws-green);align-self:flex-end;margin-bottom:4px}
+:root[data-theme="dark"] .brand-logo{background:#fff;padding:4px 8px;border-radius:10px}
+.sidebar{border-top:3px solid transparent;border-image:linear-gradient(90deg,#078a45 0 25%,#e0a100 0 50%,#035c84 0 75%,#a8003d 0) 1 0 0 0}
 .organisation{background:var(--ws-bg);border-color:var(--ws-line)}
 .topbar{background:color-mix(in srgb,var(--ws-card) 80%,transparent);backdrop-filter:saturate(1.6) blur(14px);border-bottom-color:var(--ws-line);position:sticky;top:0;z-index:20;height:72px}
 .global-search{background:var(--ws-bg);border:1px solid var(--ws-line);border-radius:12px;padding:0 12px;transition:border-color .15s,box-shadow .15s}
@@ -18,7 +21,7 @@ body{background:var(--ws-bg);color:var(--ws-ink);font-family:"Segoe UI Variable"
 .notif-bell:hover{background:var(--ws-mint)}
 .notif-dot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#e0464b;color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;border:2px solid var(--ws-card)}
 .theme-toggle{font-size:17px}
-.avatar-circle{background:linear-gradient(135deg,#17634e,#2f9c76);color:#fff}
+.avatar-circle{background:linear-gradient(135deg,#035c84,#0b74a3);color:#fff}
 .launcher{border-radius:16px;box-shadow:var(--ws-shadow);background:var(--ws-card);border-color:var(--ws-line)}
 
 /* Surfaces */
@@ -45,7 +48,7 @@ body{background:var(--ws-bg);color:var(--ws-ink);font-family:"Segoe UI Variable"
 .badge{border-radius:999px;font-weight:650}
 .badge.new{background:#e6f0ff;color:#1d4ed8;border-color:transparent}
 .badge.contacted{background:#fff3d6;color:#8a5a00;border-color:transparent}
-.badge.converted{background:#e3f6ec;color:#17634e;border-color:transparent}
+.badge.converted{background:#e3f6ec;color:#078a45;border-color:transparent}
 .badge.closed{background:#eef1f0;color:#55635e;border-color:transparent}
 .message{border-radius:12px;box-shadow:var(--ws-shadow)}
 

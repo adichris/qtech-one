@@ -51,6 +51,9 @@ Visitors to `/` see the public DQTECH website; signed-in users still land on the
 
 - Programmes and staff profiles are managed in Django admin under **Public website**. Ten programmes and one staff profile are seeded by migration `website.0002`.
 - Courses, sessions, study groups and price listings appear publicly only when their **Show on public website** box is ticked (off by default).
+- **Request work** accepts any job or digital solution (software, IT and networking, WiFi, contract jobs, drones, research, training, or anything else), not only websites.
+- **WiFi** (`/wifi/`) shows the Starlink-powered WiFi service: coverage area (`DQTECH_WIFI_COVERAGE`), data bundles and help-line contacts (both editable in Django admin, seeded from the flyer), the seven connection steps, the downloadable flyer, and a form to subscribe to a plan, request coverage or report a problem. A phone number is required there; email is optional. Bundles are still bought on the network with Mobile Money; the site takes no payments. Set `DQTECH_WIFI_WHATSAPP_URL` to show a WhatsApp group button.
+- Branding uses the dTech logo in `static/brand/` (web-sized copies of `static/DQ-TECH-transparent.png`) and the logo's blue, green, amber and crimson.
 - Requests are stored against `DQTECH_SITE_ORGANISATION` (slug; defaults to the first organisation). Owners and managers review them under **Website enquiries** and can convert one into a service request in one click. The form has a honeypot, a consent checkbox and shares the authentication rate limit.
 
 ## Email alerts

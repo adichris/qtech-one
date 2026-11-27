@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Programme, StaffProfile, WorkRequest
+from .models import Programme, StaffProfile, WifiContact, WifiPlan, WorkRequest
 
 
 @admin.register(Programme)
@@ -26,3 +26,15 @@ class WorkRequestAdmin(admin.ModelAdmin):
     list_filter = ['status', 'kind', 'organisation']
     search_fields = ['reference', 'title', 'name', 'email', 'company']
     readonly_fields = ['reference', 'created_at', 'updated_at']
+
+
+@admin.register(WifiPlan)
+class WifiPlanAdmin(admin.ModelAdmin):
+    list_display = ['name', 'validity_days', 'price', 'currency', 'popular', 'active', 'order']
+    list_editable = ['price', 'popular', 'active', 'order']
+
+
+@admin.register(WifiContact)
+class WifiContactAdmin(admin.ModelAdmin):
+    list_display = ['name', 'phone', 'whatsapp', 'active', 'order']
+    list_editable = ['phone', 'whatsapp', 'active', 'order']
