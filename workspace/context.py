@@ -1,16 +1,16 @@
 from .access import membership_for
 
 APPS = [
-    ('overview', 'Overview', '/', '◈'),
-    ('requests', 'Service desk', '/requests/', '▤'),
-    ('academy', 'Academy', '/academy/', '◇'),
-    ('study', 'Study Alliance', '/study/', '◎'),
-    ('classroom', 'Proxy Classroom', '/classroom/', '▣'),
-    ('directory', 'Price directory', '/directory/', '▥'),
-    ('platforms', 'Connected platforms', '/platforms/', '↗'),
-    ('enquiries', 'Website enquiries', '/enquiries/', '✉'),
-    ('team', 'People & access', '/team/', '♧'),
-    ('settings', 'Settings & connections', '/settings/connections/', '⚙'),
+    ('overview', 'Overview', '/workspace/', 'fa-gauge-high'),
+    ('requests', 'Service desk', '/requests/', 'fa-briefcase'),
+    ('academy', 'Academy', '/academy/', 'fa-graduation-cap'),
+    ('study', 'Study Alliance', '/study/', 'fa-users'),
+    ('classroom', 'Proxy Classroom', '/classroom/', 'fa-chalkboard-user'),
+    ('directory', 'Price directory', '/directory/', 'fa-tags'),
+    ('platforms', 'Connected platforms', '/platforms/', 'fa-arrow-up-right-from-square'),
+    ('enquiries', 'Website enquiries', '/enquiries/', 'fa-envelope-open-text'),
+    ('team', 'People & access', '/team/', 'fa-user-shield'),
+    ('settings', 'Settings & connections', '/settings/connections/', 'fa-gear'),
 ]
 
 

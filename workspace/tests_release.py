@@ -24,7 +24,7 @@ class ReleaseTests(TestCase):
         member.refresh_from_db()
         self.assertFalse(member.active)
         self.client.force_login(self.member)
-        self.assertEqual(self.client.get('/').status_code,403)
+        self.assertEqual(self.client.get('/workspace/').status_code,403)
 
     def test_self_suspension_is_rejected(self):
         member=Membership.objects.get(user=self.owner)

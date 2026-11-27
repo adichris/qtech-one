@@ -1,7 +1,7 @@
 /* Workspace refresh: layered on top of the compiled app.css (no build step needed). */
 :root{--ws-bg:#f5f8f6;--ws-card:#ffffff;--ws-line:#e3ebe6;--ws-ink:#132622;--ws-muted:#6c7d76;--ws-green:#035c84;--ws-mint:#e6f1f7;--ws-shadow:0 1px 2px rgba(19,38,34,.04),0 10px 30px -18px rgba(19,38,34,.22);--ws-radius:16px}
 :root[data-theme="dark"]{--ws-bg:#0d1614;--ws-card:#131f1c;--ws-line:#24332f;--ws-ink:#e6efeb;--ws-muted:#8fa39c;--ws-green:#5db6e0;--ws-mint:#12283a;--ws-shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -18px rgba(0,0,0,.7);color-scheme:dark}
-body{background:var(--ws-bg);color:var(--ws-ink);font-family:"Segoe UI Variable","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--ws-bg);color:var(--ws-ink);font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 
 /* Sidebar & topbar */
 .sidebar{background:var(--ws-card);border-right-color:var(--ws-line)}
@@ -66,3 +66,8 @@ body{background:var(--ws-bg);color:var(--ws-ink);font-family:"Segoe UI Variable"
 
 @media (max-width:900px){.topbar{height:64px;padding:0 16px}.content{padding:24px 16px 40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Real typography + Font Awesome helpers */
+h1,h2,h3,.brand-one,.metric-value,.page-title{font-family:Montserrat,Inter,"Segoe UI",system-ui,sans-serif}
+.nav-icon i{width:1.25em;text-align:center}
+.icon-badge{width:72px;height:72px;border-radius:24px;background:var(--mint,#e6f1f7);color:var(--green,#035c84);display:grid;place-items:center;font-size:30px;margin:0 auto 18px}

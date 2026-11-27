@@ -42,7 +42,7 @@ class WorkspaceTests(TestCase):
         self.req()
         self.course()
         self.session()
-        for url in ['/', '/requests/', '/requests/new/', '/academy/', '/study/', '/classroom/', '/directory/', '/platforms/', '/team/', '/search/?q=Python', '/create/course/', '/create/session/', '/create/group/', '/create/listing/']:
+        for url in ['/workspace/', '/requests/', '/requests/new/', '/academy/', '/study/', '/classroom/', '/directory/', '/platforms/', '/team/', '/search/?q=Python', '/create/course/', '/create/session/', '/create/group/', '/create/listing/']:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
 
@@ -143,10 +143,10 @@ class WorkspaceTests(TestCase):
         self.assertEqual(self.client.post('/organisation/switch/',{'organisation_id':self.other.pk}).status_code,404)
         membership = Membership.objects.create(user=self.owner,organisation=self.other,role='member')
         self.assertEqual(self.client.post('/organisation/switch/',{'organisation_id':self.other.pk}).status_code,302)
-        self.assertContains(self.client.get('/'), 'Beta')
+        self.assertContains(self.client.get('/workspace/'), 'Beta')
         membership.active=False
         membership.save()
-        self.assertEqual(self.client.get('/').status_code,403)
+        self.assertEqual(self.client.get('/workspace/').status_code,403)
 
     def test_csrf_enforced(self):
         client=Client(enforce_csrf_checks=True)
@@ -161,7 +161,7 @@ class WorkspaceTests(TestCase):
 
     def test_inactive_membership_denied(self):
         Membership.objects.filter(user=self.owner).update(active=False)
-        self.assertEqual(self.client.get('/').status_code,403)
+        self.assertEqual(self.client.get('/workspace/').status_code,403)
 
     def test_session_form_rejects_negative_duration(self):
         from .forms import SessionForm

@@ -34,14 +34,6 @@ def page(request, template, **context):
     return render(request, f'website/{template}', context)
 
 
-def root(request):
-    """Visitors see the public website; signed-in people go to their workspace."""
-    if request.user.is_authenticated:
-        from workspace.shell import overview
-        return overview(request)
-    return home(request)
-
-
 def home(request):
     programmes = Programme.objects.filter(published=True)
     return page(request, 'home.html', nav='home', title='Digital solutions, training and support',

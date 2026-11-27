@@ -39,13 +39,17 @@ class PublicSiteTests(TestCase):
         self.assertContains(response, 'Work with Addai')
 
     def test_public_pages_render_anonymously(self):
-        for url in ['/', '/home/', '/about/', '/programmes/', '/programmes/website-design-development/', '/people/',
+        for url in ['/', '/about/', '/programmes/', '/programmes/website-design-development/', '/people/',
                     '/request-work/', '/request-work/?type=drone', '/courses/', '/events/', '/community/', '/prices/']:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
-    def test_root_shows_workspace_when_signed_in(self):
+    def test_signed_in_users_see_public_site_at_root_and_workspace_separately(self):
         self.client.force_login(self.owner)
-        self.assertContains(self.client.get('/'), 'Website enquiries')
+        home = self.client.get('/')
+        self.assertContains(home, 'Request work')
+        self.assertContains(home, 'href="/workspace/"')
+        self.assertContains(self.client.get('/workspace/'), 'Website enquiries')
+        self.assertRedirects(self.client.get('/home/'), '/', status_code=301)
 
     def test_unpublished_hidden(self):
         Programme.objects.filter(slug='telegenic-training').update(published=False)

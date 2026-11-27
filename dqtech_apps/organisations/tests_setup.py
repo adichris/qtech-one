@@ -15,7 +15,7 @@ class WorkspaceSetupTests(TestCase):
 
     def test_superuser_without_membership_is_sent_to_setup_not_403(self):
         self.client.force_login(self.admin)
-        self.assertRedirects(self.client.get('/'), '/setup/workspace/', fetch_redirect_response=False)
+        self.assertRedirects(self.client.get('/workspace/'), '/setup/workspace/', fetch_redirect_response=False)
         self.assertRedirects(self.client.get('/requests/'), '/setup/workspace/', fetch_redirect_response=False)
         self.assertContains(self.client.get('/setup/workspace/'), 'Set up your workspace')
 
@@ -25,12 +25,12 @@ class WorkspaceSetupTests(TestCase):
         self.assertContains(self.client.post('/setup/workspace/', data), 'That password is not correct')
         self.assertFalse(Organisation.objects.exists())
         response = self.client.post('/setup/workspace/', {**data, 'password': PW})
-        self.assertRedirects(response, '/', fetch_redirect_response=False)
+        self.assertRedirects(response, '/workspace/', fetch_redirect_response=False)
         org = Organisation.objects.get(slug='dqtech')
         self.assertEqual(Membership.objects.get(user=self.admin).role, 'owner')
         self.assertTrue(AuditEvent.objects.filter(organisation=org, actor=self.admin).exists())
-        self.assertEqual(self.client.get('/').status_code, 200)
-        self.assertRedirects(self.client.get('/setup/workspace/'), '/', fetch_redirect_response=False)
+        self.assertEqual(self.client.get('/workspace/').status_code, 200)
+        self.assertRedirects(self.client.get('/setup/workspace/'), '/workspace/', fetch_redirect_response=False)
 
     def test_join_existing_organisation_and_restore_suspended_membership(self):
         org = Organisation.objects.create(name='DQTECH', slug='dqtech')
@@ -50,7 +50,7 @@ class WorkspaceSetupTests(TestCase):
     def test_regular_user_without_membership_gets_clear_page_and_no_setup(self):
         user = User.objects.create_user('nobody', password=PW)
         self.client.force_login(user)
-        response = self.client.get('/')
+        response = self.client.get('/workspace/')
         self.assertEqual(response.status_code, 403)
         self.assertContains(response, 'not in a workspace yet', status_code=403)
         self.assertEqual(self.client.get('/setup/workspace/').status_code, 403)

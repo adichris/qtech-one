@@ -16,7 +16,7 @@ class Programme(models.Model):
     title = models.CharField(max_length=160)
     slug = models.SlugField(unique=True)
     category = models.CharField(max_length=16, choices=Category.choices)
-    icon = models.CharField(max_length=4, default='◇', help_text='A single symbol shown on cards.')
+    icon = models.CharField(max_length=40, default='fa-graduation-cap', help_text='Font Awesome 6 Free solid icon class, e.g. fa-globe.')
     tagline = models.CharField(max_length=200)
     summary = models.TextField()
     outcomes = models.TextField(blank=True, help_text='One outcome per line.')

@@ -1,6 +1,5 @@
 from django.urls import include, path
 from . import shell as v
-from dqtech_apps.website import views as site
 
 urlpatterns = [
     path('', include('dqtech_apps.website.urls')),
@@ -17,7 +16,7 @@ urlpatterns = [
     path('', include('dqtech_apps.audit.urls')),
     path('edit/<str:kind>/<uuid:pk>/', v.content_edit, name='content_edit'),
     path('archive/<str:kind>/<uuid:pk>/', v.archive_content, name='archive_content'),
-    path('', site.root, name='overview'),
+    path('workspace/', v.overview, name='overview'),
     path('search/', v.search, name='search'),
     path('create/<slug:kind>/', v.content_create, name='content_create'),
 ]

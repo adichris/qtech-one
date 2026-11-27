@@ -79,7 +79,7 @@ STORAGES = {'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'
             'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'}}
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = '/workspace/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
@@ -117,5 +117,12 @@ DQTECH_SITE_URL = os.getenv('DQTECH_SITE_URL') or 'http://127.0.0.1:8000'
 DQTECH_SITE_ORGANISATION = os.getenv('DQTECH_SITE_ORGANISATION', '')
 DQTECH_WIFI_COVERAGE = os.getenv('DQTECH_WIFI_COVERAGE') or 'UENR Hall 2 and environs, Sunyani'
 DQTECH_WIFI_WHATSAPP_URL = os.getenv('DQTECH_WIFI_WHATSAPP_URL', '')
+# Centipid Billing (WiFi subscribers) — a view-only API key, server-side only.
+CENTIPID_BASE_URL = os.getenv('CENTIPID_BASE_URL', '')
+CENTIPID_API_KEY = os.getenv('CENTIPID_API_KEY', '')
+CENTIPID_TIMEOUT = int(os.getenv('CENTIPID_TIMEOUT', '10'))
+# Arkesel SMS — sign-in codes for the WiFi customer page.
+ARKESEL_API_KEY = os.getenv('ARKESEL_API_KEY', '')
+ARKESEL_SENDER_ID = os.getenv('ARKESEL_SENDER_ID', 'DQ WiFi')
 DQTECH_EMAIL_ALERTS = os.getenv('DQTECH_EMAIL_ALERTS', '1') == '1'
 DQTECH_CONTACT_EMAIL = os.getenv('DQTECH_CONTACT_EMAIL', 'adichriz@gmail.com')

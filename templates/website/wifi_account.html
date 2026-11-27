@@ -1,0 +1,63 @@
+{% extends 'website/base.html' %}{% load website_extras %}{% block description %}Check your Digital Quotient WiFi data usage, plan, expiry, payments and loyalty points.{% endblock %}{% block body %}
+<section class="page-title"><div class="wrap"><div class="crumbs"><a href="{% url 'site_wifi' %}">WiFi</a> / My account</div><span class="kicker">My WiFi account</span>
+<h1>{% if account %}Hello, {{ account.name }}.{% else %}Check your usage.{% endif %}</h1>
+<p>{% if account %}Your plan, data, sessions, payments and loyalty points — live from the network.{% else %}See your data used, plan expiry, payments and loyalty points. We text a sign-in code to the number on your WiFi account.{% endif %}</p></div></section>
+
+<section class="wrap" style="padding-bottom:72px">
+{% for m in messages %}<div class="notice{% if m.level_tag == 'error' %} error{% endif %}" role="status">{{ m }}</div>{% endfor %}
+
+{% if not ready %}
+<div class="empty-state"><span class="icon-badge" aria-hidden="true"><i class="fa-solid fa-screwdriver-wrench"></i></span><h3>Self-service is being set up</h3><p>Online usage checks are coming soon. Meanwhile, call or WhatsApp us and we’ll check for you.</p><a class="b b-primary" style="margin-top:14px" href="{% url 'site_wifi' %}#enquire">Contact WiFi support</a></div>
+
+{% elif account %}
+<div class="acct-head"><div class="acct-status">{% if account.online %}<span class="tag"><i class="fa-solid fa-circle fa-2xs" aria-hidden="true"></i> Online now</span>{% else %}<span class="tag gray"><i class="fa-regular fa-circle fa-2xs" aria-hidden="true"></i> Offline</span>{% endif %}{% if account.expired %}<span class="tag warn">Expired</span>{% elif account.status %}<span class="tag gray">{{ account.status }}</span>{% endif %}{% if account.username %}<span class="tag gray"><i class="fa-solid fa-user" aria-hidden="true"></i> {{ account.username }}</span>{% endif %}</div>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="signout"><button class="b b-ghost b-sm"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Sign out</button></form></div>
+
+{% if account.errors %}<div class="notice">Some details could not be loaded just now ({{ account.errors|join:', ' }}). Refresh in a minute.</div>{% endif %}
+
+<div class="acct-grid">
+<div class="card acct-tile"><span class="ico" aria-hidden="true"><i class="fa-solid fa-box-open"></i></span><span class="lbl">Current plan</span><b>{{ account.plan }}</b></div>
+<div class="card acct-tile"><span class="ico" aria-hidden="true"><i class="fa-regular fa-calendar-xmark"></i></span><span class="lbl">{% if account.expired %}Expired{% else %}Expires{% endif %}</span><b>{% if account.expiry %}{{ account.expiry|date:'j M Y, H:i' }}{% else %}—{% endif %}</b>{% if account.expiry and not account.expired %}<small>in {{ account.expiry|timeuntil }}</small>{% endif %}</div>
+<div class="card acct-tile"><span class="ico" aria-hidden="true"><i class="fa-solid fa-gauge-high"></i></span><span class="lbl">Data used</span><b>{{ account.used|bytes }}</b>{% if account.used_pct is not None %}<div class="meter" role="progressbar" aria-valuenow="{{ account.used_pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Data used"><span style="width:{{ account.used_pct }}%"></span></div><small>{{ account.remaining|bytes }} left of {{ account.limit|bytes }}</small>{% endif %}</div>
+<div class="card acct-tile"><span class="ico" aria-hidden="true"><i class="fa-solid fa-gift"></i></span><span class="lbl">Loyalty points</span><b>{{ account.points|default:'0' }}</b><small>Earned on every payment — ask us to redeem</small></div>
+</div>
+
+<div class="cta-row" style="margin:22px 0 40px"><a class="b b-primary" href="{% url 'site_wifi' %}#plans"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Buy or renew a bundle</a><a class="b b-ghost" href="{% url 'site_wifi' %}?topic=support#enquire"><i class="fa-solid fa-headset" aria-hidden="true"></i> Get help</a></div>
+
+<div class="acct-two">
+<div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px">Last 7 days <small style="color:var(--muted);font-weight:500">{{ account.week_total|bytes }}</small></h3>
+<div class="bars" role="img" aria-label="Data used per day over the last 7 days">{% for d in account.daily %}<div class="bar"><span class="v">{% if d.total %}{{ d.total|bytes }}{% endif %}</span><span class="col"><i style="height:{{ d.pct }}%"></i></span><span class="d">{{ d.day|date:'D' }}</span></div>{% endfor %}</div></div>
+<div class="card"><h3>Devices on this account</h3>{% if account.devices %}<ul class="contact-list" style="font-size:14px">{% for dev in account.devices %}<li><i class="fa-solid fa-mobile-screen fa-fw" aria-hidden="true"></i> {{ dev.device }} <span style="color:var(--muted)">· last seen {{ dev.last|date:'j M, H:i'|default:'—' }}</span></li>{% endfor %}</ul><p style="font-size:13px;color:var(--muted)">Don’t recognise a device? <a style="color:var(--green);font-weight:600" href="{% url 'site_wifi' %}?topic=support#enquire">Tell us</a>.</p>{% else %}<p>No devices recorded yet.</p>{% endif %}
+<a class="b b-ghost b-sm" style="margin-top:10px" href="{% url 'site_wifi_statement' %}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Download statement (PDF)</a></div>
+</div>
+
+<h2 class="acct-h">Recent sessions</h2>
+{% if account.sessions %}<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Started</th><th>Ended</th><th class="num">Download</th><th class="num">Upload</th><th class="num">Total</th></tr></thead><tbody>{% for s in account.sessions %}<tr><td>{{ s.start|date:'j M, H:i'|default:'—' }}</td><td>{% if s.stop %}{{ s.stop|date:'j M, H:i' }}{% else %}<span class="tag">Active</span>{% endif %}</td><td class="num">{{ s.download|bytes }}</td><td class="num">{{ s.upload|bytes }}</td><td class="num"><strong>{{ s.total|bytes }}</strong></td></tr>{% endfor %}</tbody></table></div>{% else %}<p style="color:var(--muted)">No sessions recorded yet.</p>{% endif %}
+
+<h2 class="acct-h">Payments</h2>
+{% if account.payments %}<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Plan</th><th>Reference</th><th class="num">Amount</th><th><span class="sr-only">Receipt</span></th></tr></thead><tbody>{% for p in account.payments %}<tr><td>{{ p.date|date:'j M Y'|default:'—' }}</td><td>{{ p.plan|default:'—' }}</td><td style="color:var(--muted)">{{ p.reference|default:'—' }}</td><td class="num">GH₵ {{ p.amount|default:'—' }}</td><td>{% if p.id %}<a class="more" href="{% url 'site_wifi_receipt' p.id %}" aria-label="Receipt for {{ p.date|date:'j M Y' }}"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Receipt</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p style="color:var(--muted)">No payments found for this account.</p>{% endif %}
+<p style="color:var(--muted);font-size:13px;margin-top:28px"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> You’re signed in on this device for 30 minutes. We never ask for your MoMo PIN.</p>
+
+{% elif account_error %}
+<div class="empty-state"><span class="icon-badge" aria-hidden="true"><i class="fa-solid fa-plug-circle-exclamation"></i></span><h3>We couldn’t load your account</h3><p>The WiFi system isn’t responding right now. Please refresh in a few minutes.</p><form method="post" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="action" value="signout"><button class="b b-ghost">Sign out</button></form></div>
+
+{% else %}
+<div class="split request-split">
+{% if code_form %}
+<form method="post" class="form-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="verify">
+<span class="icon-badge" style="margin:0 0 14px" aria-hidden="true"><i class="fa-solid fa-message"></i></span>
+<h2 style="margin:0 0 6px;font-size:26px">Enter your code</h2><p style="color:var(--muted);margin:0 0 18px">If <strong>{{ masked_phone }}</strong> has a WiFi account, we’ve texted it a 6-digit code. It expires in 10 minutes.</p>
+<div class="fld">{{ code_form.code.label_tag }}{{ code_form.code }}{% for e in code_form.code.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+<button class="b b-primary" style="margin-top:18px;width:100%">Sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></form>
+<form method="post" style="margin-top:-6px">{% csrf_token %}<input type="hidden" name="action" value="restart"><button class="b b-ghost b-sm">Use a different number or resend</button></form>
+{% else %}
+<form method="post" class="form-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="send">
+<span class="icon-badge" style="margin:0 0 14px" aria-hidden="true"><i class="fa-solid fa-wifi"></i></span>
+<h2 style="margin:0 0 6px;font-size:26px">Sign in with your phone</h2><p style="color:var(--muted);margin:0 0 18px">Use the number you registered on the WiFi network.</p>
+<div class="fld">{{ phone_form.phone.label_tag }}{{ phone_form.phone }}{% for e in phone_form.phone.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
+<button class="b b-primary" style="margin-top:18px;width:100%">Text me a code <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></form>
+{% endif %}
+<aside style="display:grid;gap:16px;align-content:start"><div class="card"><h3>What you can see</h3><ul class="checks" style="font-size:14px"><li>Data used and what’s left on your bundle</li><li>Plan and exact expiry time</li><li>Whether you’re online, and recent sessions</li><li>Payments and loyalty points</li></ul></div><div class="card"><h3>No code arriving?</h3><p>Check the number matches the one on your WiFi account, wait a minute, then resend. Still stuck? <a style="color:var(--green);font-weight:600" href="{% url 'site_wifi' %}?topic=support#enquire">Contact support</a>.</p></div></aside>
+</div>
+{% endif %}
+</section>{% endblock %}

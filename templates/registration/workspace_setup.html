@@ -11,7 +11,7 @@
 <div class="fld" x-show="action!=='join'">{{ form.slug.label_tag }}{{ form.slug }}{% for e in form.slug.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
 <div class="fld full">{{ form.password.label_tag }}{{ form.password }}{% for e in form.password.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
 </div>
-<button class="b b-primary" style="margin-top:22px;width:100%">Continue to workspace →</button>
+<button class="b b-primary" style="margin-top:22px;width:100%">Continue to workspace <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
 <p style="color:var(--muted);font-size:13px;margin:14px 0 0">This is recorded in the organisation’s activity log. You can also manage organisations and memberships in <a style="color:var(--green);font-weight:600" href="/admin/">Django admin</a>.</p>
 </form>
 <form method="post" action="{% url 'logout' %}" style="text-align:center;margin-top:16px">{% csrf_token %}<button class="b b-ghost b-sm">Sign out</button></form></section>

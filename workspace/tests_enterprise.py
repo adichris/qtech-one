@@ -283,10 +283,10 @@ class EnterpriseTests(TestCase):
         self.assertEqual(StaticToken.objects.count(),8)
         self.client.logout()
         self.client.force_login(self.owner)
-        self.assertRedirects(self.client.get('/'),'/accounts/mfa/verify/?next=%2F',fetch_redirect_response=False)
+        self.assertRedirects(self.client.get('/workspace/'),'/accounts/mfa/verify/?next=%2Fworkspace%2F',fetch_redirect_response=False)
         recovery=StaticToken.objects.first().token
         self.client.post('/accounts/mfa/verify/',{'device':'recovery','token':recovery,'next':'https://malicious.example'})
-        self.assertEqual(self.client.get('/').status_code,200)
+        self.assertEqual(self.client.get('/workspace/').status_code,200)
         self.assertFalse(StaticToken.objects.filter(token=recovery).exists())
 
     def test_two_factor_cannot_be_disabled_with_password_only(self):

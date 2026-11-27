@@ -121,9 +121,9 @@ class ConnectionSettingsTests(TestCase):
         self.assertIn('/accounts/reset/',message.body)
 
     def test_settings_navigation_is_owner_only(self):
-        self.assertContains(self.client.get('/'),'Settings &amp; connections')
+        self.assertContains(self.client.get('/workspace/'),'Settings &amp; connections')
         self.client.force_login(self.member)
-        self.assertNotContains(self.client.get('/'),'Settings &amp; connections')
+        self.assertNotContains(self.client.get('/workspace/'),'Settings &amp; connections')
 
     def test_smtp_failure_does_not_reveal_account_existence(self):
         self.owner.email='owner@example.com'
