@@ -17,7 +17,7 @@ FAKE = {
         {'id': 7, 'username': 'kofi', 'fullname': 'Kofi Mensah', 'phone': '0241234567'},
         {'id': 8, 'username': 'ama', 'fullname': 'Ama', 'phone': '0551234567'}]}}},
     '/users/7': {'props': {'user': {'id': 7, 'username': 'kofi', 'fullname': 'Kofi Mensah', 'phone': '0241234567',
-                                    'package': {'name': '5 GB'}, 'data_limit': 5 * 1024 ** 3, 'status': 'active',
+                                    'password': 'hall2-wifi-77', 'package': {'name': '5 GB'}, 'data_limit': 5 * 1024 ** 3, 'status': 'active',
                                     'expiry_date': (today + timedelta(days=2)).isoformat(), 'loyalty_points': 40}}},
     '/users/7/sessions': {'props': {'sessions': {'data': [
         {'acctstarttime': today.isoformat(), 'acctstoptime': None, 'acctinputoctets': 100 * 1024 ** 2,
@@ -31,8 +31,9 @@ FAKE = {
 }
 
 
-def fake_get(path, params=None, cache_seconds=60):
-    return FAKE.get(path, {'props': {}})
+def fake_get(path, params=None, cache_seconds=60, keep_secrets=False):
+    data = FAKE.get(path, {'props': {}})
+    return data if keep_secrets else centipid.scrub(data)
 
 
 @override_settings(**CONFIGURED)
@@ -113,7 +114,46 @@ class WifiAccountTests(TestCase):
         self.assertContains(self.client.get('/wifi/account/'), 'Text me a code')
 
 
+    def test_password_sign_in_with_captive_portal_details(self, _get):
+        page = self.client.get('/wifi/account/')
+        self.assertContains(page, 'Sign in with your WiFi login')
+        self.assertContains(page, 'Lost your WiFi login?')
+        resp = self.client.post('/wifi/account/', {'action': 'password', 'username': 'KOFI ', 'password': 'hall2-wifi-77'}, follow=True)
+        self.assertContains(resp, 'Hello, Kofi Mensah.')
+        self.assertNotContains(resp, 'hall2-wifi-77')
+
+    def test_wrong_password_and_lockout(self, _get):
+        for _ in range(5):
+            resp = self.client.post('/wifi/account/', {'action': 'password', 'username': 'kofi', 'password': 'nope'})
+            self.assertContains(resp, 'don’t match')
+        resp = self.client.post('/wifi/account/', {'action': 'password', 'username': 'kofi', 'password': 'hall2-wifi-77'}, follow=True)
+        self.assertContains(resp, 'Too many attempts')
+        self.assertNotContains(resp, 'Hello, Kofi')
+
+    def test_unknown_username_fails_the_same_way(self, _get):
+        resp = self.client.post('/wifi/account/', {'action': 'password', 'username': 'nobody', 'password': 'x'})
+        self.assertContains(resp, 'don’t match')
+
+    def test_password_not_exposed_by_centipid(self, _get):
+        FAKE['/users/7']['props']['user'].pop('password')
+        try:
+            resp = self.client.post('/wifi/account/', {'action': 'password', 'username': 'kofi', 'password': 'hall2-wifi-77'}, follow=True)
+            self.assertContains(resp, 'Use an SMS code instead')
+        finally:
+            FAKE['/users/7']['props']['user']['password'] = 'hall2-wifi-77'
+
+    def test_password_login_can_be_switched_off(self, _get):
+        with self.settings(WIFI_PASSWORD_LOGIN=False):
+            page = self.client.get('/wifi/account/')
+        self.assertNotContains(page, 'Sign in with your WiFi login')
+        self.assertContains(page, 'Text me a code')
+
+
 class HelperTests(TestCase):
+    def test_scrub_removes_passwords_everywhere(self):
+        data = {'props': {'users': {'data': [{'id': 1, 'Password': 'a', 'radius_password': 'b', 'name': 'x'}]}}}
+        self.assertEqual(centipid.scrub(data), {'props': {'users': {'data': [{'id': 1, 'name': 'x'}]}}})
+
     def test_parsing_helpers(self):
         self.assertEqual(centipid.phone_tail('+233 24-123-4567'), '241234567')
         self.assertEqual(centipid.international('024 123 4567'), '233241234567')

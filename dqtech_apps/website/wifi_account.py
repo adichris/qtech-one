@@ -32,6 +32,24 @@ class PhoneForm(forms.Form):
         return self.cleaned_data['phone']
 
 
+class PasswordForm(forms.Form):
+    username = forms.CharField(label='WiFi username', max_length=64,
+                               widget=forms.TextInput(attrs={'autocomplete': 'username', 'autocapitalize': 'none', 'spellcheck': 'false'}))
+    password = forms.CharField(label='WiFi password', max_length=128, strip=False,
+                               widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}))
+
+
+PASSWORD_FAILS = 5          # wrong passwords per username (and per IP) per 15 minutes
+
+
+def _client_ip(request):
+    return request.META.get('REMOTE_ADDR', '')
+
+
+def password_login_enabled():
+    return centipid.centipid_configured() and getattr(settings, 'WIFI_PASSWORD_LOGIN', True)
+
+
 class CodeForm(forms.Form):
     code = forms.CharField(label='6-digit code', max_length=6, min_length=6,
                            widget=forms.TextInput(attrs={'inputmode': 'numeric', 'autocomplete': 'one-time-code', 'pattern': '[0-9]{6}'}))
@@ -82,9 +100,11 @@ def _send_code(request, phone):
 
 @never_cache
 def wifi_account(request):
-    ready = centipid.centipid_configured() and centipid.sms_configured()
+    sms_ready = centipid.centipid_configured() and centipid.sms_configured()
+    pw_ready = password_login_enabled()
+    ready = sms_ready or pw_ready
     signed_in = _signed_in(request)
-    context = {'nav': 'wifi', 'title': 'My WiFi account', 'ready': ready}
+    context = {'nav': 'wifi', 'title': 'My WiFi account', 'ready': ready, 'sms_ready': sms_ready, 'pw_ready': pw_ready}
 
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -96,7 +116,32 @@ def wifi_account(request):
             return redirect('site_wifi_account')
         if not ready:
             return redirect('site_wifi_account')
-        if action == 'send':
+        if action == 'password' and pw_ready:
+            form = PasswordForm(request.POST)
+            if form.is_valid():
+                user_key = f"wifi-pw-fails:{form.cleaned_data['username'].strip().lower()}"
+                ip_key = f'wifi-pw-fails-ip:{_client_ip(request)}'
+                if cache.get(user_key, 0) >= PASSWORD_FAILS or cache.get(ip_key, 0) >= PASSWORD_FAILS * 4:
+                    messages.error(request, 'Too many attempts. Wait 15 minutes, or sign in with an SMS code.')
+                    return redirect('site_wifi_account')
+                try:
+                    subscriber = centipid.check_password(form.cleaned_data['username'], form.cleaned_data['password'])
+                except centipid.PasswordUnavailable:
+                    messages.error(request, 'Username and password sign-in is not available right now. Use an SMS code instead.')
+                    return redirect('site_wifi_account')
+                except centipid.CentipidError:
+                    messages.error(request, 'We could not reach the WiFi system just now. Please try again in a few minutes.')
+                    return redirect('site_wifi_account')
+                if subscriber:
+                    cache.delete(user_key)
+                    request.session.cycle_key()
+                    request.session['wifi_sub'] = {'id': centipid.pick(subscriber, 'id', 'uuid'), 'until': time.time() + SIGNED_IN_FOR}
+                    return redirect('site_wifi_account')
+                for key in (user_key, ip_key):
+                    cache.set(key, cache.get(key, 0) + 1, SEND_WINDOW)
+                form.add_error(None, 'That username and password don’t match. Use the details from your WiFi SMS.')
+            context['password_form'] = form
+        elif action == 'send' and sms_ready:
             form = PhoneForm(request.POST)
             if form.is_valid():
                 try:
@@ -110,7 +155,7 @@ def wifi_account(request):
                 request.session['wifi_phone'] = _mask(form.cleaned_data['phone'])
                 return redirect('site_wifi_account')
             context['phone_form'] = form
-        elif action == 'verify':
+        elif action == 'verify' and sms_ready:
             form = CodeForm(request.POST)
             pending = cache.get(_otp_key(request)) if request.session.session_key else None
             if form.is_valid() and pending:
@@ -146,7 +191,10 @@ def wifi_account(request):
         context.setdefault('code_form', CodeForm())
         context['masked_phone'] = request.session['wifi_phone']
     else:
-        context.setdefault('phone_form', PhoneForm())
+        if sms_ready:
+            context.setdefault('phone_form', PhoneForm())
+        if pw_ready:
+            context.setdefault('password_form', PasswordForm())
     return page(request, 'wifi_account.html', **context)
 
 

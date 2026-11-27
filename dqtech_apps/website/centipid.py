@@ -7,6 +7,7 @@ document field names, so the readers below look through several likely keys. Run
 The Centipid key is a staff credential: it stays on the server and every view must scope data to the
 one subscriber the visitor has proven they own.
 """
+import hmac
 import json
 import logging
 import re
@@ -23,6 +24,10 @@ log = logging.getLogger(__name__)
 
 
 class CentipidError(Exception):
+    pass
+
+
+class PasswordUnavailable(CentipidError):
     pass
 
 
@@ -140,14 +145,27 @@ def centipid_file(path):
     return data, 'application/pdf'
 
 
-def centipid_get(path, params=None, cache_seconds=60):
+SECRET_KEYS = ('password', 'cleartext_password', 'radius_password', 'hotspot_password', 'pppoe_password', 'secret', 'value_password')
+
+
+def scrub(value):
+    """Remove password-like fields everywhere in a response."""
+    if isinstance(value, dict):
+        return {k: scrub(v) for k, v in value.items() if str(k).lower() not in SECRET_KEYS}
+    if isinstance(value, list):
+        return [scrub(v) for v in value]
+    return value
+
+
+def centipid_get(path, params=None, cache_seconds=60, keep_secrets=False):
+    """GET a Centipid page as JSON. Password fields are stripped unless keep_secrets, which also skips the cache."""
     if not centipid_configured():
         raise CentipidError('Centipid is not configured.')
     url = settings.CENTIPID_BASE_URL.rstrip('/') + path
     if params:
         url += '?' + urllib.parse.urlencode(params)
     cache_key = 'centipid:' + url
-    cached = cache.get(cache_key)
+    cached = None if keep_secrets else cache.get(cache_key)
     if cached is not None:
         return cached
     req = urllib.request.Request(url, headers={
@@ -162,7 +180,11 @@ def centipid_get(path, params=None, cache_seconds=60):
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         log.warning('Centipid %s failed: %s', path, exc)
         raise CentipidError('Centipid could not be reached.') from exc
-    cache.set(cache_key, data, cache_seconds)
+    if keep_secrets:
+        return data
+    data = scrub(data)
+    if cache_seconds:
+        cache.set(cache_key, data, cache_seconds)
     return data
 
 
@@ -182,6 +204,31 @@ def find_subscriber(phone):
         if len(matches) > 1:
             # Several accounts on one number: prefer the active / latest one.
             return sorted(matches, key=lambda r: str(pick(r, 'expiry_date', 'expiration', 'expires_at', default='')))[-1]
+    return None
+
+
+def check_password(username, password):
+    """Return the subscriber if username + WiFi password match Centipid, else None.
+
+    Raises PasswordUnavailable when Centipid does not expose the password to this API key.
+    """
+    username = (username or '').strip()
+    if not username or not password:
+        return None
+    rows = records(centipid_get('/users', {'search': username}))
+    matches = [r for r in rows if str(pick(r, 'username', 'login', default='')).strip().lower() == username.lower()]
+    if len(matches) != 1:
+        hmac.compare_digest(password, 'x' * len(password))   # similar work whether or not the user exists
+        return None
+    sid = pick(matches[0], 'id', 'uuid')
+    detail = record(centipid_get(f'/users/{sid}', keep_secrets=True), 'user', 'subscriber', 'customer')
+    stored = next((detail.get(k) for k in SECRET_KEYS if detail.get(k) not in (None, '')), None)
+    if stored is None:
+        stored = next((matches[0].get(k) for k in SECRET_KEYS if matches[0].get(k) not in (None, '')), None)
+    if stored is None:
+        raise PasswordUnavailable('Centipid did not return a password field.')
+    if hmac.compare_digest(str(stored).encode(), password.encode()):
+        return scrub(matches[0])
     return None
 
 

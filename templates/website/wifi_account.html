@@ -1,7 +1,7 @@
 {% extends 'website/base.html' %}{% load website_extras %}{% block description %}Check your Digital Quotient WiFi data usage, plan, expiry, payments and loyalty points.{% endblock %}{% block body %}
 <section class="page-title"><div class="wrap"><div class="crumbs"><a href="{% url 'site_wifi' %}">WiFi</a> / My account</div><span class="kicker">My WiFi account</span>
 <h1>{% if account %}Hello, {{ account.name }}.{% else %}Check your usage.{% endif %}</h1>
-<p>{% if account %}Your plan, data, sessions, payments and loyalty points — live from the network.{% else %}See your data used, plan expiry, payments and loyalty points. We text a sign-in code to the number on your WiFi account.{% endif %}</p></div></section>
+<p>{% if account %}Your plan, data, sessions, payments and loyalty points — live from the network.{% else %}See your data used, plan expiry, payments and loyalty points. Sign in with the WiFi username and password we texted you, or get a one-time SMS code.{% endif %}</p></div></section>
 
 <section class="wrap" style="padding-bottom:72px">
 {% for m in messages %}<div class="notice{% if m.level_tag == 'error' %} error{% endif %}" role="status">{{ m }}</div>{% endfor %}
@@ -50,12 +50,19 @@
 <div class="fld">{{ code_form.code.label_tag }}{{ code_form.code }}{% for e in code_form.code.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
 <button class="b b-primary" style="margin-top:18px;width:100%">Sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></form>
 <form method="post" style="margin-top:-6px">{% csrf_token %}<input type="hidden" name="action" value="restart"><button class="b b-ghost b-sm">Use a different number or resend</button></form>
-{% else %}
-<form method="post" class="form-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="send">
+{% else %}<div style="display:grid;gap:18px;align-content:start">
+{% if password_form %}<form method="post" class="form-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="password">
 <span class="icon-badge" style="margin:0 0 14px" aria-hidden="true"><i class="fa-solid fa-wifi"></i></span>
-<h2 style="margin:0 0 6px;font-size:26px">Sign in with your phone</h2><p style="color:var(--muted);margin:0 0 18px">Use the number you registered on the WiFi network.</p>
+<h2 style="margin:0 0 6px;font-size:26px">Sign in with your WiFi login</h2><p style="color:var(--muted);margin:0 0 18px">Use the username and password we texted you for the WiFi login page.</p>
+{% if password_form.non_field_errors %}<div class="notice error">{{ password_form.non_field_errors.0 }}</div>{% endif %}
+<div class="f-grid" style="grid-template-columns:1fr">{% for field in password_form %}<div class="fld">{{ field.label_tag }}{{ field }}{% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>{% endfor %}</div>
+<button class="b b-primary" style="margin-top:18px;width:100%">Sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></form>{% endif %}
+{% if phone_form %}<form method="post" class="form-card" novalidate>{% csrf_token %}<input type="hidden" name="action" value="send">
+{% if password_form %}<h2 style="margin:0 0 6px;font-size:20px"><i class="fa-solid fa-message" aria-hidden="true" style="color:var(--green)"></i> Lost your WiFi login?</h2><p style="color:var(--muted);margin:0 0 18px">Get a one-time code by SMS instead.</p>{% else %}<span class="icon-badge" style="margin:0 0 14px" aria-hidden="true"><i class="fa-solid fa-wifi"></i></span>
+<h2 style="margin:0 0 6px;font-size:26px">Sign in with your phone</h2><p style="color:var(--muted);margin:0 0 18px">Use the number you registered on the WiFi network.</p>{% endif %}
 <div class="fld">{{ phone_form.phone.label_tag }}{{ phone_form.phone }}{% for e in phone_form.phone.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>
-<button class="b b-primary" style="margin-top:18px;width:100%">Text me a code <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></form>
+<button class="b {% if password_form %}b-ghost{% else %}b-primary{% endif %}" style="margin-top:18px;width:100%">Text me a code <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></form>{% endif %}
+</div>
 {% endif %}
 <aside style="display:grid;gap:16px;align-content:start"><div class="card"><h3>What you can see</h3><ul class="checks" style="font-size:14px"><li>Data used and what’s left on your bundle</li><li>Plan and exact expiry time</li><li>Whether you’re online, and recent sessions</li><li>Payments and loyalty points</li></ul></div><div class="card"><h3>No code arriving?</h3><p>Check the number matches the one on your WiFi account, wait a minute, then resend. Still stuck? <a style="color:var(--green);font-weight:600" href="{% url 'site_wifi' %}?topic=support#enquire">Contact support</a>.</p></div></aside>
 </div>

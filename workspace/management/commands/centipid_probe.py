@@ -45,6 +45,10 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.WARNING('No subscriber matched that phone number exactly.'))
                 return
             sid = centipid.pick(sub, 'id', 'uuid')
+            raw = centipid.record(centipid.centipid_get(f'/users/{sid}', keep_secrets=True), 'user', 'subscriber', 'customer')
+            found = [k for k in centipid.SECRET_KEYS if raw.get(k) not in (None, '')]
+            self.stdout.write(self.style.MIGRATE_HEADING('WiFi password sign-in'))
+            self.stdout.write(f'  password field: {found[0] if found else "NOT RETURNED — username/password sign-in will not work; SMS codes still do"}')
             for path in (f'/users/{sid}', f'/users/{sid}/sessions', '/active-users'):
                 self.stdout.write(self.style.MIGRATE_HEADING(f'GET {path}'))
                 self.stdout.write(shape(centipid.centipid_get(path, cache_seconds=0)))
