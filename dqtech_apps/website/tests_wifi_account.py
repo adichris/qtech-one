@@ -12,29 +12,47 @@ CONFIGURED = {**FAST, 'CENTIPID_BASE_URL': 'https://isp.example', 'CENTIPID_API_
               'ARKESEL_API_KEY': 'test-sms-key', 'ARKESEL_SENDER_ID': 'DQ WiFi'}
 today = datetime.now().replace(microsecond=0)
 
+SHARED = ['errors', 'name', 'auth', 'onboarding', 'branding', 'sidebarCounts']
+LAYOUT = {'errors': {}, 'name': 'DQ', 'auth': {'user': {'id': 1, 'name': 'Staff', 'email': 'staff@isp.example'}},
+          'onboarding': {'steps': [{'key': 'router', 'label': 'Add a router', 'href': '/nas', 'done': True}]},
+          'branding': {'support_number': '0200000000'}, 'sidebarCounts': {'users': 2}}
+
+
+def inertia(component, sharedProps=SHARED, **page):
+    return {'component': component, 'url': '/', 'version': 'x', 'sharedProps': sharedProps, 'props': {**LAYOUT, **page}}
+
+
+SESSION = dict(duration_sec=600, framed_ip='10.5.50.12', mac='AA:BB:CC:DD:EE:FF', nas_ip='10.0.0.1', nas_id=1,
+               nas_name='Hall 2', can_disconnect=True, terminate='')
+
+# Field names copied from a real Centipid probe (values invented).
 FAKE = {
-    # Real Centipid shape: shared layout props (incl. a list of dicts) come first, the page list is `contacts`.
-    '/users': {'component': 'users/List', 'url': '/users', 'version': 'x',
-               'sharedProps': ['errors', 'name', 'auth', 'onboarding', 'branding', 'sidebarCounts'],
-               'scrollProps': {'contacts': {'pageName': 'page', 'currentPage': 1}},
-               'props': {'errors': {}, 'name': 'DQ', 'auth': {'user': {'id': 1, 'name': 'Staff', 'email': 'staff@isp.example'}},
-                         'onboarding': {'steps': [{'key': 'router', 'label': 'Add a router', 'href': '/nas', 'done': True}]},
-                         'branding': {'support_number': '0200000000'}, 'sidebarCounts': {'users': 2},
-                         'contacts': {'data': [
-                             {'id': 7, 'username': 'kofi', 'fullname': 'Kofi Mensah', 'phone': '0241234567'},
-                             {'id': 8, 'username': 'ama', 'fullname': 'Ama', 'phone': '0551234567'}]}}},
-    '/users/7': {'props': {'user': {'id': 7, 'username': 'kofi', 'fullname': 'Kofi Mensah', 'phone': '0241234567',
-                                    'password': 'hall2-wifi-77', 'package': {'name': '5 GB'}, 'data_limit': 5 * 1024 ** 3, 'status': 'active',
-                                    'expiry_date': (today + timedelta(days=2)).isoformat(), 'loyalty_points': 40}}},
-    '/users/7/sessions': {'props': {'sessions': {'data': [
-        {'acctstarttime': today.isoformat(), 'acctstoptime': None, 'acctinputoctets': 100 * 1024 ** 2,
-         'acctoutputoctets': 900 * 1024 ** 2, 'callingstationid': 'AA:BB:CC:DD:EE:FF'},
-        {'acctstarttime': (today - timedelta(days=1)).isoformat(), 'acctstoptime': today.isoformat(),
-         'acctinputoctets': 0, 'acctoutputoctets': 1024 ** 3, 'callingstationid': 'AA:BB:CC:DD:EE:FF'}]}}},
-    '/active-users': {'props': {'activeUsers': {'data': [{'username': 'kofi'}]}}},
-    '/payments': {'props': {'payments': {'data': [
-        {'id': 91, 'user_id': 7, 'amount': '10.00', 'created_at': today.isoformat(), 'package': {'name': '5 GB'}, 'reference': 'MP123'},
-        {'id': 92, 'user_id': 8, 'amount': '3.00', 'created_at': today.isoformat(), 'reference': 'OTHER'}]}}},
+    '/users': {**inertia('users/List', contacts={'current_page': 1, 'data': [
+        {'id': 7, 'name': 'kofi', 'full_name': 'Kofi Mensah', 'phone': '0241234567', 'expires_at': (today + timedelta(days=2)).isoformat(),
+         'expired': False, 'online': False, 'mac_address': 'AA:BB:CC:DD:EE:FF',
+         'package': {'id': 3, 'name': '5 GB', 'speed': '10M/10M', 'fup_enabled': True, 'fup_limit_gb': 5}},
+        {'id': 8, 'name': 'ama', 'full_name': 'Ama', 'phone': '0551234567', 'expired': True, 'online': False}]},
+        contacts_total=2, packages=[{'id': 3, 'name': '5 GB'}]),
+        'scrollProps': {'contacts': {'pageName': 'page', 'currentPage': 1}}},
+    '/users/7': inertia('users/Show',
+        user={'id': 7, 'name': 'kofi', 'first_name': 'Kofi', 'last_name': 'Mensah', 'display_name': 'Kofi Mensah',
+              'phone': '0241234567', 'password': 'hall2-wifi-77', 'status': 1, 'is_paused': False, 'expiry_pending': False,
+              'expires_at': (today + timedelta(days=2)).isoformat(), 'loyalty_points': 40},
+        plan={'id': 3, 'name': '5 GB', 'speed': '10M/10M', 'duration': '4 days', 'fup_enabled': True, 'fup_limit_gb': 5},
+        fup_used_bytes=None, online=None,
+        vitals={'total_paid': 10, 'total_paid_label': 'GH₵10', 'session_count': 2, 'month_bytes': 2126008812},
+        sessions=[],
+        payments=[{'id': 91, 'receipt': 'MP123', 'amount': 10, 'method': 'mobile_money', 'type': 'package',
+                   'created_at': today.isoformat(), 'in_progress': False}],
+        package_history=[{'id': 1, 'package': '5 GB', 'receipt': 'MP123', 'amount': 10}]),
+    '/users/7/sessions': {'from': '', 'to': '', 'props': {'data': [
+        {'id': 2, 'started_at': today.isoformat(), 'stopped_at': None, 'is_open': True,
+         'bytes_in': 100 * 1024 ** 2, 'bytes_out': 900 * 1024 ** 2, **SESSION},
+        {'id': 1, 'started_at': (today - timedelta(days=1)).isoformat(), 'stopped_at': today.isoformat(), 'is_open': False,
+         'bytes_in': 0, 'bytes_out': 1024 ** 3, **SESSION}], 'meta': {'total': 2}}},
+    '/active-users': inertia('users/Active', rows=[{'user_id': 7, 'username': 'kofi', 'package_speed': '10M/10M'},
+                                                   {'user_id': 99, 'username': 'someone'}],
+                             totals={'online': 2}),
 }
 
 
@@ -72,7 +90,9 @@ class WifiAccountTests(TestCase):
         self.assertContains(page, '1.98 GB')                # data used across sessions
         self.assertContains(page, 'AA:BB:••:••:EE:FF')      # masked device
         self.assertContains(page, '/wifi/account/receipts/91.pdf')
-        self.assertNotContains(page, 'OTHER')               # another subscriber's payment
+        self.assertContains(page, 'Mobile Money')
+        self.assertContains(page, '10M/10M')
+        self.assertNotContains(page, 'someone')             # another subscriber
         self.assertNotContains(page, 'test-key')
         self.assertEqual(page['Cache-Control'].count('no-cache') + page['Cache-Control'].count('no-store') > 0, True)
 

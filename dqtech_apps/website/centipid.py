@@ -297,7 +297,7 @@ def check_password(username, password):
     if not username or not password:
         return None
     rows = records(centipid_get('/users', {'search': username}))
-    matches = [r for r in rows if str(pick(r, 'username', 'login', default='')).strip().lower() == username.lower()]
+    matches = [r for r in rows if str(pick(r, 'username', 'name', 'login', default='')).strip().lower() == username.lower()]
     if len(matches) != 1:
         hmac.compare_digest(password, 'x' * len(password))   # similar work whether or not the user exists
         return None
@@ -314,92 +314,120 @@ def check_password(username, password):
 
 
 def _session_row(row):
-    down = to_bytes(pick(row, 'acctoutputoctets', 'download', 'downloaded', 'bytes_out', 'output_octets'))
-    up = to_bytes(pick(row, 'acctinputoctets', 'upload', 'uploaded', 'bytes_in', 'input_octets'))
-    total = to_bytes(pick(row, 'total', 'total_data', 'data_used', 'usage'))
-    if total is None and (down is not None or up is not None):
-        total = (down or 0) + (up or 0)
+    # Centipid: bytes_in = sent by the device (upload), bytes_out = sent to it (download).
+    down = to_bytes(pick(row, 'bytes_out', 'acctoutputoctets', 'download'))
+    up = to_bytes(pick(row, 'bytes_in', 'acctinputoctets', 'upload'))
+    total = (down or 0) + (up or 0) if (down is not None or up is not None) else None
+    is_open = bool(row.get('is_open'))
     return {
-        'start': to_datetime(pick(row, 'acctstarttime', 'start_time', 'started_at', 'start', 'login_time', 'created_at')),
-        'stop': to_datetime(pick(row, 'acctstoptime', 'stop_time', 'ended_at', 'stop', 'logout_time')),
+        'start': to_datetime(pick(row, 'started_at', 'acctstarttime', 'start_time')),
+        'stop': None if is_open else to_datetime(pick(row, 'stopped_at', 'acctstoptime', 'stop_time')),
+        'open': is_open, 'seconds': row.get('duration_sec'),
         'download': down, 'upload': up, 'total': total,
-        'ip': pick(row, 'framedipaddress', 'ip', 'ip_address'),
-        'device': pick(row, 'callingstationid', 'mac', 'mac_address', 'device'),
+        'ip': pick(row, 'framed_ip', 'framedipaddress', 'ip'),
+        'device': pick(row, 'mac', 'callingstationid', 'mac_address'),
     }
 
 
-def _payment_row(row):
-    amount = pick(row, 'amount', 'amount_paid', 'total')
+def _payment_row(row, plans_by_receipt=None):
+    receipt = pick(row, 'receipt', 'reference', 'transaction_id')
     return {
         'id': pick(row, 'id'),
-        'date': to_datetime(pick(row, 'created_at', 'date', 'paid_at', 'transaction_date')),
-        'amount': amount,
-        'plan': pick(row, 'package.name', 'package_name', 'plan', 'package', 'description'),
-        'reference': pick(row, 'reference', 'transaction_id', 'trans_id', 'receipt', 'code'),
-        'method': pick(row, 'method', 'channel', 'payment_method', 'gateway'),
+        'date': to_datetime(pick(row, 'created_at', 'date', 'paid_at')),
+        'amount': pick(row, 'amount', default=None),
+        'plan': (plans_by_receipt or {}).get(receipt) or pick(row, 'package.name', 'package', 'type'),
+        'reference': receipt,
+        'method': str(pick(row, 'method', default='')).replace('_', ' ').title(),
+        'pending': bool(row.get('in_progress')),
     }
+
+
+def _full_name(user, fallback=None):
+    joined = ' '.join(filter(None, [user.get('first_name'), user.get('last_name')])).strip()
+    return pick(user, 'display_name', 'full_name', default='') or joined or pick(fallback or {}, 'full_name', default='') or 'WiFi customer'
 
 
 def account_summary(subscriber):
-    """Everything the customer page shows. Each part degrades on its own if Centipid fails."""
-    sid = pick(subscriber, 'id', 'uuid')
-    detail, errors = subscriber, []
+    """Everything the customer page shows, from Centipid's subscriber page (/users/{id}).
+
+    Each part degrades on its own if Centipid fails.
+    """
+    sid = pick(subscriber, 'id')
+    errors = []
+    props, user = {}, dict(subscriber)
     try:
-        detail = {**subscriber, **record(centipid_get(f'/users/{sid}'), 'user', 'subscriber', 'customer')}
+        props = page_props(centipid_get(f'/users/{sid}'))
+        user = {**subscriber, **(props.get('user') or {})}
     except CentipidError:
         errors.append('details')
+    plan = props.get('plan') or subscriber.get('package') or {}
 
-    sessions = []
+    # Sessions: the dedicated list is paged and goes further back than the profile's recent few.
+    session_rows = []
     try:
-        sessions = [_session_row(r) for r in records(centipid_get(f'/users/{sid}/sessions'))][:200]
+        session_rows = records(centipid_get(f'/users/{sid}/sessions'))
     except CentipidError:
         errors.append('sessions')
+    if not session_rows:
+        session_rows = props.get('sessions') or []
+    sessions = sorted((_session_row(r) for r in session_rows), key=lambda x: str(x['start'] or ''), reverse=True)
 
-    online = False
-    username = pick(detail, 'username', 'login')
+    online = bool(subscriber.get('online')) or any(s['open'] for s in sessions)
+    live_row = None
     try:
-        live = records(centipid_get('/active-users', {'search': username or international(pick(detail, *PHONE_KEYS))}, cache_seconds=30))
-        online = any(str(pick(r, 'username', 'user.username', default='')) == str(username) or
-                     str(pick(r, 'user_id', 'user.id', default='')) == str(sid) for r in live)
+        live = records(centipid_get('/active-users', {'search': pick(user, 'name', default='')}, cache_seconds=30))
+        live_row = next((r for r in live if str(r.get('user_id')) == str(sid)), None)
+        online = online or live_row is not None
     except CentipidError:
         errors.append('live')
 
-    payments = []
-    try:
-        tail = phone_tail(pick(detail, *PHONE_KEYS))
-        rows = records(centipid_get('/payments', {'search': f'0{tail}'}))
-        mine = [r for r in rows if str(pick(r, 'user_id', 'user.id', 'subscriber_id', default='')) == str(sid)
-                or any(phone_tail(pick(r, k, f'user.{k}')) == tail for k in PHONE_KEYS)]
-        payments = [_payment_row(r) for r in mine][:10]
-    except CentipidError:
-        errors.append('payments')
+    plans_by_receipt = {h.get('receipt'): h.get('package') for h in (props.get('package_history') or []) if h.get('receipt')}
+    payments = [_payment_row(r, plans_by_receipt) for r in (props.get('payments') or [])][:10]
 
-    used = to_bytes(pick(detail, 'data_used', 'total_data_used', 'usage', 'used_data', 'data_usage'))
-    if used is None and sessions:
-        used = sum(s['total'] or 0 for s in sessions) or None
-    limit = to_bytes(pick(detail, 'data_limit', 'package.data_limit', 'quota', 'package.quota', 'bundle_size'))
-    expiry = to_datetime(pick(detail, 'expiry_date', 'expiration', 'expires_at', 'expiry', 'expiry_time'))
-    status = pick(detail, 'status', 'state', default='')
+    # Data used: the fair-use counter when the plan has one, otherwise this month's traffic.
+    vitals = props.get('vitals') or {}
+    fup_used = to_bytes(props.get('fup_used_bytes'))
+    month = to_bytes(vitals.get('month_bytes'))
+    used = fup_used if fup_used is not None else month
+    limit = None
+    if plan.get('fup_enabled') and plan.get('fup_limit_gb'):
+        limit = float(plan['fup_limit_gb']) * 1024 ** 3
+
+    expiry = to_datetime(pick(user, 'expires_at', default=None))
+    expired = bool(subscriber.get('expired')) or (
+        isinstance(expiry, datetime) and expiry.timestamp() < datetime.now(expiry.tzinfo).timestamp())
+    if user.get('is_paused'):
+        status = 'Paused'
+    elif expired:
+        status = 'Expired'
+    elif user.get('expiry_pending'):
+        status = 'Starts on first login'
+    else:
+        status = 'Active'
+
     daily, week_total = usage_by_day(sessions)
     devices = {}
     for s in sessions:
-        if s['device']:
-            seen = devices.setdefault(s['device'], s['start'])
-            if s['start'] and (not seen or s['start'] > seen):
-                devices[s['device']] = s['start']
+        if s['device'] and (s['device'] not in devices or (s['start'] and s['start'] > (devices[s['device']] or s['start']))):
+            devices[s['device']] = s['start']
     return {
         'daily': daily, 'week_total': week_total,
         'devices': [{'device': mask_device(d), 'last': last} for d, last in list(devices.items())[:6]],
-        'name': pick(detail, 'fullname', 'full_name', 'name', 'first_name', default='WiFi customer'),
-        'username': username,
-        'plan': pick(detail, 'package.name', 'package_name', 'plan', 'plan_name', 'package', default='—'),
-        'status': str(status).replace('_', ' ').title() if status else '',
-        'expiry': expiry,
-        'expired': bool(expiry and expiry.timestamp() < datetime.now(expiry.tzinfo).timestamp()) if isinstance(expiry, datetime) else False,
-        'used': used, 'limit': limit,
-        'used_pct': min(100, round(used / limit * 100)) if used and limit else None,
+        'name': _full_name(user, subscriber),
+        'username': pick(user, 'name', 'username'),
+        'plan': pick(plan, 'name', default='—'),
+        'speed': pick(plan, 'speed'),
+        'duration': pick(plan, 'duration'),
+        'status': status,
+        'expiry': expiry, 'expired': expired,
+        'used': used, 'used_label': 'Fair-use data used' if fup_used is not None else 'Data used this month',
+        'limit': limit,
+        'used_pct': min(100, round(used / limit * 100)) if used is not None and limit else None,
         'remaining': max(0.0, limit - used) if used is not None and limit else None,
-        'points': pick(detail, 'loyalty_points', 'points', 'loyalty_balance', 'loyalty.points'),
+        'points': user.get('loyalty_points', 0) or 0,
+        'total_paid': vitals.get('total_paid_label') or vitals.get('total_paid'),
+        'session_count': vitals.get('session_count'),
+        'live_speed': pick(live_row or {}, 'package_speed'),
         'online': online, 'sessions': sessions[:20], 'payments': payments, 'errors': errors,
     }
 

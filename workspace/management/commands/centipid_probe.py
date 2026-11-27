@@ -98,7 +98,15 @@ class Command(BaseCommand):
             summary = centipid.account_summary(sub)
             self.stdout.write(self.style.MIGRATE_HEADING('Fields the customer page found'))
             for key in ('plan', 'status', 'expiry', 'used', 'limit', 'points', 'online'):
-                self.stdout.write(f'  {key}: {"found" if summary[key] not in (None, "", "—", False) else "MISSING"}')
+                value = summary[key]
+                if isinstance(value, bool) or isinstance(value, (int, float)):
+                    shown = f'found ({type(value).__name__})'
+                elif value in (None, '', '—'):
+                    shown = 'none' if key == 'limit' else 'MISSING'
+                else:
+                    shown = 'found'
+                self.stdout.write(f'  {key}: {shown}')
+            self.stdout.write('  (limit "none" is normal for plans without a fair-use cap)')
             self.stdout.write(f"  sessions: {len(summary['sessions'])}  payments: {len(summary['payments'])}  errors: {summary['errors'] or 'none'}")
         except centipid.CentipidError as exc:
             raise CommandError(str(exc))
