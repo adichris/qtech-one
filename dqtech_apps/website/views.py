@@ -11,6 +11,7 @@ from dqtech_apps.notifications.models import Notification
 from dqtech_apps.organisations.access import require_manager, workspace_required
 from dqtech_apps.organisations.models import Membership, Organisation
 from dqtech_apps.services.models import ServiceRequest
+from . import centipid
 from .forms import EnquiryUpdateForm, WifiEnquiryForm, WorkRequestForm
 from .models import Programme, StaffProfile, WifiContact, WifiPlan, WorkRequest
 
@@ -148,7 +149,7 @@ def wifi(request):
         request.session['last_enquiry_wifi'] = True
         return redirect('site_request_done')
     return page(request, 'wifi.html', nav='wifi', title='Starlink-powered WiFi', plans=plans, form=form,
-                contacts=WifiContact.objects.filter(active=True),
+                contacts=WifiContact.objects.filter(active=True), wifi_portal=centipid.portal_url(),
                 coverage=getattr(settings, 'DQTECH_WIFI_COVERAGE', ''))
 
 

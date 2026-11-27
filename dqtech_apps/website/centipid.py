@@ -123,6 +123,29 @@ def human_bytes(value):
 
 
 # ---------------------------------------------------------------- Centipid
+def base_url():
+    """Workspace address with a scheme: 'digitalquotient.centipidbilling.com' -> 'https://digitalquotient.centipidbilling.com'."""
+    url = (getattr(settings, 'CENTIPID_BASE_URL', '') or '').strip().rstrip('/')
+    if url and '://' not in url:
+        url = 'https://' + url
+    parts = urllib.parse.urlsplit(url)
+    if url and (parts.scheme not in ('http', 'https') or not parts.netloc):
+        raise CentipidError(f'CENTIPID_BASE_URL is not a valid address: {url!r}. '
+                            'Use e.g. https://yourisp.centipidbilling.com')
+    return url
+
+
+def portal_url():
+    """Centipid's subscriber self-service portal — reachable only from the WiFi network."""
+    url = (getattr(settings, 'DQTECH_WIFI_PORTAL_URL', '') or '').strip()
+    if url:
+        return url if '://' in url else 'https://' + url
+    try:
+        return base_url()
+    except CentipidError:
+        return ''
+
+
 def centipid_configured():
     return bool(getattr(settings, 'CENTIPID_BASE_URL', '') and getattr(settings, 'CENTIPID_API_KEY', ''))
 
@@ -131,8 +154,7 @@ def centipid_file(path):
     """Fetch a PDF (statement / receipt). Not cached. Returns (bytes, content_type)."""
     if not centipid_configured():
         raise CentipidError('Centipid is not configured.')
-    req = urllib.request.Request(settings.CENTIPID_BASE_URL.rstrip('/') + path, headers={
-        'Authorization': f'Bearer {settings.CENTIPID_API_KEY}', 'Accept': 'application/pdf', 'User-Agent': 'dqtech-one/1.0'})
+    req = urllib.request.Request(base_url() + path, headers={**request_headers(), 'Accept': 'application/pdf'})
     try:
         with urllib.request.urlopen(req, timeout=getattr(settings, 'CENTIPID_TIMEOUT', 10) * 3) as resp:
             ctype = resp.headers.get('Content-Type', '')
@@ -157,23 +179,53 @@ def scrub(value):
     return value
 
 
+HEADER_STYLES = {
+    # Exactly what the docs' curl example sends.
+    'curl': {'Accept': '*/*'},
+    'json': {'Accept': 'application/json'},
+    'ajax': {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+}
+
+
+def request_headers(style=None):
+    style = style or getattr(settings, 'CENTIPID_HEADER_STYLE', 'curl')
+    return {'Authorization': f'Bearer {settings.CENTIPID_API_KEY}', 'User-Agent': 'dqtech-one/1.0',
+            **HEADER_STYLES.get(style, HEADER_STYLES['curl'])}
+
+
+def diagnose(path, style):
+    """One raw GET for the probe: (status, content_type, looks_like_json). Never raises."""
+    req = urllib.request.Request(base_url() + path, headers=request_headers(style))
+    try:
+        with urllib.request.urlopen(req, timeout=getattr(settings, 'CENTIPID_TIMEOUT', 10)) as resp:
+            body = resp.read(4096)
+            return resp.status, resp.headers.get('Content-Type', ''), body.lstrip()[:1] in (b'{', b'[')
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.headers.get('Content-Type', '') if exc.headers else '', False
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        return f'error: {exc}', '', False
+
+
 def centipid_get(path, params=None, cache_seconds=60, keep_secrets=False):
     """GET a Centipid page as JSON. Password fields are stripped unless keep_secrets, which also skips the cache."""
     if not centipid_configured():
         raise CentipidError('Centipid is not configured.')
-    url = settings.CENTIPID_BASE_URL.rstrip('/') + path
+    url = base_url() + path
     if params:
         url += '?' + urllib.parse.urlencode(params)
     cache_key = 'centipid:' + url
     cached = None if keep_secrets else cache.get(cache_key)
     if cached is not None:
         return cached
-    req = urllib.request.Request(url, headers={
-        'Authorization': f'Bearer {settings.CENTIPID_API_KEY}', 'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest', 'User-Agent': 'dqtech-one/1.0'})
+    req = urllib.request.Request(url, headers=request_headers())
     try:
         with urllib.request.urlopen(req, timeout=getattr(settings, 'CENTIPID_TIMEOUT', 10)) as resp:
-            data = json.loads(resp.read().decode('utf-8') or '{}')
+            raw = resp.read().decode('utf-8')
+        try:
+            data = json.loads(raw or '{}')
+        except ValueError as exc:
+            log.warning('Centipid %s did not return JSON (got %r…)', path, raw[:60])
+            raise CentipidError('Centipid returned a web page instead of data — check CENTIPID_HEADER_STYLE.') from exc
     except urllib.error.HTTPError as exc:
         log.warning('Centipid %s returned %s', path, exc.code)
         raise CentipidError(f'Centipid returned {exc.code}.') from exc

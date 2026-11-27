@@ -121,6 +121,9 @@ DQTECH_WIFI_WHATSAPP_URL = os.getenv('DQTECH_WIFI_WHATSAPP_URL', '')
 CENTIPID_BASE_URL = os.getenv('CENTIPID_BASE_URL', '')
 CENTIPID_API_KEY = os.getenv('CENTIPID_API_KEY', '')
 CENTIPID_TIMEOUT = int(os.getenv('CENTIPID_TIMEOUT', '10'))
+CENTIPID_HEADER_STYLE = os.getenv('CENTIPID_HEADER_STYLE', 'curl')  # curl | json | ajax — see centipid_probe --paths
+# Centipid's own subscriber portal (works only while connected to the WiFi). Defaults to CENTIPID_BASE_URL.
+DQTECH_WIFI_PORTAL_URL = os.getenv('DQTECH_WIFI_PORTAL_URL', '')
 # Let WiFi customers sign in with their captive-portal username + password (checked against Centipid).
 WIFI_PASSWORD_LOGIN = os.getenv('WIFI_PASSWORD_LOGIN', '1') == '1'
 # Arkesel SMS — sign-in codes for the WiFi customer page.

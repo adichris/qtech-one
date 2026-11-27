@@ -3,6 +3,7 @@
     python manage.py centipid_probe 0241234567
     python manage.py centipid_probe 0241234567 --sms   # also sends a test SMS through Arkesel
 """
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from dqtech_apps.website import centipid
@@ -32,10 +33,38 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('phone')
         parser.add_argument('--sms', action='store_true', help='Send a test SMS to this number via Arkesel.')
+        parser.add_argument('--paths', action='store_true', help='Only test which paths and header styles Centipid answers.')
 
-    def handle(self, phone, sms=False, **opts):
+    def handle(self, phone, sms=False, paths=False, **opts):
         if not centipid.centipid_configured():
             raise CommandError('Set CENTIPID_BASE_URL and CENTIPID_API_KEY first.')
+        try:
+            host = centipid.base_url()
+        except centipid.CentipidError as exc:
+            raise CommandError(str(exc))
+        key = settings.CENTIPID_API_KEY
+        self.stdout.write(f'Workspace: {host}')
+        self.stdout.write(f'Key: {len(key)} characters, starts {key[:3]!r}…  (Centipid keys look like 12|…)')
+        self.stdout.write(f'Header style in use: {getattr(settings, "CENTIPID_HEADER_STYLE", "curl")}')
+        self.stdout.write(self.style.MIGRATE_HEADING('Path check (status / type / JSON?)'))
+        working = {}
+        for path in ('/packages', '/users', f'/users?search={phone}', '/active-users', '/payments'):
+            row = []
+            for style in centipid.HEADER_STYLES:
+                status, ctype, is_json = centipid.diagnose(path, style)
+                row.append(f'{style}: {status} {ctype.split(";")[0] or "-"}{" JSON" if is_json else ""}')
+                if status == 200 and is_json:
+                    working.setdefault(style, 0)
+                    working[style] += 1
+            self.stdout.write(f'  {path:<28} ' + ' | '.join(row))
+        if working:
+            best = max(working, key=working.get)
+            self.stdout.write(self.style.SUCCESS(f'Best header style: {best}  →  set CENTIPID_HEADER_STYLE={best} in .env if it differs.'))
+        else:
+            self.stdout.write(self.style.ERROR('No path returned JSON. 401 = key wrong/revoked, 403 = permission not ticked, '
+                                               '404 everywhere = wrong workspace address (use the one you sign in at), 402 = subscription expired.'))
+        if paths:
+            return
         try:
             users = centipid.centipid_get('/users', {'search': phone}, cache_seconds=0)
             self.stdout.write(self.style.MIGRATE_HEADING('GET /users?search=…'))

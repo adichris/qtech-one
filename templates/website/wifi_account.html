@@ -6,6 +6,8 @@
 <section class="wrap" style="padding-bottom:72px">
 {% for m in messages %}<div class="notice{% if m.level_tag == 'error' %} error{% endif %}" role="status">{{ m }}</div>{% endfor %}
 
+{% if ready %}{% if wifi_portal %}<div class="portal-note"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><p><strong>On the Digital Quotient WiFi right now?</strong> <a href="{{ wifi_portal }}" rel="noopener">Open the network portal</a> for instant self-service. It only opens while you’re connected to the WiFi.</p></div>{% endif %}{% endif %}
+
 {% if not ready %}
 <div class="empty-state"><span class="icon-badge" aria-hidden="true"><i class="fa-solid fa-screwdriver-wrench"></i></span><h3>Self-service is being set up</h3><p>Online usage checks are coming soon. Meanwhile, call or WhatsApp us and we’ll check for you.</p><a class="b b-primary" style="margin-top:14px" href="{% url 'site_wifi' %}#enquire">Contact WiFi support</a></div>
 

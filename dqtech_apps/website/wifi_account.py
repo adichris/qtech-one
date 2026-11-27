@@ -104,7 +104,8 @@ def wifi_account(request):
     pw_ready = password_login_enabled()
     ready = sms_ready or pw_ready
     signed_in = _signed_in(request)
-    context = {'nav': 'wifi', 'title': 'My WiFi account', 'ready': ready, 'sms_ready': sms_ready, 'pw_ready': pw_ready}
+    context = {'nav': 'wifi', 'title': 'My WiFi account', 'ready': ready, 'sms_ready': sms_ready, 'pw_ready': pw_ready,
+               'wifi_portal': centipid.portal_url()}
 
     if request.method == 'POST':
         action = request.POST.get('action')

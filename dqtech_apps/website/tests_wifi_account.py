@@ -142,6 +142,13 @@ class WifiAccountTests(TestCase):
         finally:
             FAKE['/users/7']['props']['user']['password'] = 'hall2-wifi-77'
 
+    def test_network_portal_line(self, _get):
+        page = self.client.get('/wifi/account/')
+        self.assertContains(page, 'On the Digital Quotient WiFi right now?')
+        self.assertContains(page, 'href="https://isp.example"')
+        with self.settings(DQTECH_WIFI_PORTAL_URL='portal.example/login'):
+            self.assertContains(self.client.get('/wifi/'), 'href="https://portal.example/login"')
+
     def test_password_login_can_be_switched_off(self, _get):
         with self.settings(WIFI_PASSWORD_LOGIN=False):
             page = self.client.get('/wifi/account/')
@@ -150,6 +157,12 @@ class WifiAccountTests(TestCase):
 
 
 class HelperTests(TestCase):
+    def test_base_url_adds_https(self):
+        with self.settings(CENTIPID_BASE_URL='digitalquotient.centipidbilling.com/'):
+            self.assertEqual(centipid.base_url(), 'https://digitalquotient.centipidbilling.com')
+        with self.settings(CENTIPID_BASE_URL='https://isp.example'):
+            self.assertEqual(centipid.base_url(), 'https://isp.example')
+
     def test_scrub_removes_passwords_everywhere(self):
         data = {'props': {'users': {'data': [{'id': 1, 'Password': 'a', 'radius_password': 'b', 'name': 'x'}]}}}
         self.assertEqual(centipid.scrub(data), {'props': {'users': {'data': [{'id': 1, 'name': 'x'}]}}})
