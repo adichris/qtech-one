@@ -61,33 +61,62 @@ def pick(record, *keys, default=None):
     return default
 
 
+# Every Centipid dashboard response also carries the sidebar, branding, onboarding checklist and so on.
+# Inertia names those in `sharedProps`; everything else in `props` is the page's own data.
+SHARED_FALLBACK = {'errors', 'name', 'auth', 'sidebarOpen', 'locale', 'locale_switchable', 'translations', 'showShop',
+                   'sidebarCounts', 'branding', 'onboarding', 'portal_user', 'platform_permissions', 'subscription_expiry'}
+LIST_KEYS = ('contacts', 'users', 'subscribers', 'activeUsers', 'active_users', 'sessions', 'payments', 'items',
+             'results', 'records', 'rows', 'data')
+OBJECT_KEYS = ('contact', 'user', 'subscriber', 'customer')
+
+
+def page_props(payload):
+    """The page's own props, without the shared layout data."""
+    if not isinstance(payload, dict):
+        return {}
+    if 'props' not in payload or not isinstance(payload['props'], dict):
+        return payload
+    shared = set(payload.get('sharedProps') or []) or SHARED_FALLBACK
+    shared -= set((payload.get('scrollProps') or {}).keys())
+    return {k: v for k, v in payload['props'].items() if k not in shared}
+
+
+def _list_in(value):
+    if isinstance(value, list):
+        return value if value and all(isinstance(x, dict) for x in value) else None
+    if isinstance(value, dict):
+        for key in ('data', 'items', 'records', 'rows'):
+            if isinstance(value.get(key), list):
+                return [x for x in value[key] if isinstance(x, dict)]
+    return None
+
+
 def records(payload):
-    """Find the first list of dicts in an Inertia/paginator response."""
+    """The page's main list of rows (subscribers, sessions, payments...)."""
     if isinstance(payload, list):
-        if payload and all(isinstance(x, dict) for x in payload):
-            return payload
-        return []
-    if isinstance(payload, dict):
-        for key in ('data', 'props', 'users', 'subscribers', 'payments', 'sessions', 'items', 'results', 'records'):
-            found = records(payload.get(key))
-            if found:
+        return _list_in(payload) or []
+    props = page_props(payload)
+    preferred = list((payload.get('scrollProps') or {}).keys()) if isinstance(payload, dict) else []
+    for key in preferred + [k for k in LIST_KEYS if k not in preferred]:
+        if key in props:
+            found = _list_in(props[key])
+            if found is not None:
                 return found
-        for value in payload.values():
-            if isinstance(value, (dict, list)):
-                found = records(value)
-                if found:
-                    return found
+    for value in props.values():          # any other list of rows on the page
+        found = _list_in(value)
+        if found:
+            return found
     return []
 
 
 def record(payload, *keys):
-    """Find the main object in a detail response (props.user, props.subscriber, ...)."""
-    props = payload.get('props', payload) if isinstance(payload, dict) else {}
-    for key in keys:
-        if isinstance(props.get(key), dict):
-            inner = props[key]
+    """The main object of a detail page (props.contact, props.user, ...)."""
+    props = page_props(payload)
+    for key in tuple(keys) + OBJECT_KEYS:
+        inner = props.get(key)
+        if isinstance(inner, dict):
             return inner.get('data') if isinstance(inner.get('data'), dict) else inner
-    return props if isinstance(props, dict) else {}
+    return props
 
 
 def to_datetime(value):

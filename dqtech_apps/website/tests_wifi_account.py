@@ -13,9 +13,16 @@ CONFIGURED = {**FAST, 'CENTIPID_BASE_URL': 'https://isp.example', 'CENTIPID_API_
 today = datetime.now().replace(microsecond=0)
 
 FAKE = {
-    '/users': {'component': 'Users/Index', 'props': {'users': {'data': [
-        {'id': 7, 'username': 'kofi', 'fullname': 'Kofi Mensah', 'phone': '0241234567'},
-        {'id': 8, 'username': 'ama', 'fullname': 'Ama', 'phone': '0551234567'}]}}},
+    # Real Centipid shape: shared layout props (incl. a list of dicts) come first, the page list is `contacts`.
+    '/users': {'component': 'users/List', 'url': '/users', 'version': 'x',
+               'sharedProps': ['errors', 'name', 'auth', 'onboarding', 'branding', 'sidebarCounts'],
+               'scrollProps': {'contacts': {'pageName': 'page', 'currentPage': 1}},
+               'props': {'errors': {}, 'name': 'DQ', 'auth': {'user': {'id': 1, 'name': 'Staff', 'email': 'staff@isp.example'}},
+                         'onboarding': {'steps': [{'key': 'router', 'label': 'Add a router', 'href': '/nas', 'done': True}]},
+                         'branding': {'support_number': '0200000000'}, 'sidebarCounts': {'users': 2},
+                         'contacts': {'data': [
+                             {'id': 7, 'username': 'kofi', 'fullname': 'Kofi Mensah', 'phone': '0241234567'},
+                             {'id': 8, 'username': 'ama', 'fullname': 'Ama', 'phone': '0551234567'}]}}},
     '/users/7': {'props': {'user': {'id': 7, 'username': 'kofi', 'fullname': 'Kofi Mensah', 'phone': '0241234567',
                                     'password': 'hall2-wifi-77', 'package': {'name': '5 GB'}, 'data_limit': 5 * 1024 ** 3, 'status': 'active',
                                     'expiry_date': (today + timedelta(days=2)).isoformat(), 'loyalty_points': 40}}},
@@ -157,6 +164,12 @@ class WifiAccountTests(TestCase):
 
 
 class HelperTests(TestCase):
+    def test_shared_props_are_ignored(self):
+        rows = centipid.records(FAKE['/users'])
+        self.assertEqual([r['id'] for r in rows], [7, 8])
+        detail = {'sharedProps': ['auth'], 'props': {'auth': {'user': {'id': 1}}, 'contact': {'id': 7, 'name': 'K'}}}
+        self.assertEqual(centipid.record(detail), {'id': 7, 'name': 'K'})
+
     def test_base_url_adds_https(self):
         with self.settings(CENTIPID_BASE_URL='digitalquotient.centipidbilling.com/'):
             self.assertEqual(centipid.base_url(), 'https://digitalquotient.centipidbilling.com')
